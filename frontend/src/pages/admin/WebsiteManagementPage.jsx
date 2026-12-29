@@ -34,7 +34,7 @@ const ACTIVITY_CATEGORIES = [
 
 const NOTICE_CATEGORIES = ['School Notice', 'Examination', 'Holiday', 'Event', 'Admission', 'Circular'];
 const DOWNLOAD_CATEGORIES = ['Admission Form', 'Circular', 'Syllabus', 'Calendar', 'Prospectus', 'Holiday List', 'Guidelines', 'Other'];
-const CALENDAR_TYPES = ['Academic', 'Examination', 'Holiday', 'Event', 'PTM', 'Activity'];
+const CALENDAR_TYPES = ['Academic', 'Session Start', 'Session End', 'Examination', 'Unit Test', 'Half-Yearly Exam', 'Annual Exam', 'Holiday', 'National Holiday', 'Event', 'PTM', 'Admission', 'Result Declaration', 'Sports Day', 'Cultural Program', 'Activity'];
 
 export default function WebsiteManagementPage() {
   const [activeTab, setActiveTab] = useState('schoolInfo');

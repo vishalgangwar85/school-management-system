@@ -13,8 +13,10 @@ const authRoutes         = require('./routes/auth');
 const adminRoutes        = require('./routes/admin');
 const websiteAdminRoutes = require('./routes/websiteAdmin');
 const teacherRoutes      = require('./routes/teacher');
+const staffRoutes        = require('./routes/staff');
 const studentRoutes      = require('./routes/student');
 const publicRoutes       = require('./routes/public');
+const erpRoutes          = require('./routes/erp');
 
 if (!process.env.JWT_SECRET) {
   console.warn('⚠️  WARNING: JWT_SECRET is not set. Authentication tokens cannot be signed or verified.');
@@ -182,7 +184,9 @@ app.use('/api/public',        publicRoutes);
 app.use('/api/auth',          authRoutes);
 app.use('/api/admin/website', websiteAdminRoutes);
 app.use('/api/admin',         adminRoutes);
+app.use('/api/erp',           erpRoutes);
 app.use('/api/teacher',       teacherRoutes);
+app.use('/api/staff',         staffRoutes);
 app.use('/api/student',       studentRoutes);
 
 // 404

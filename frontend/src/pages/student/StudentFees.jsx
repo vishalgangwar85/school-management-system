@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { FiPrinter } from 'react-icons/fi';
 import api from '../../utils/api';
-import { PageHeader, Skeleton, EmptyState, StatusBadge, ProgressBar } from '../../components/shared/UI';
+import { PageHeader, Skeleton, EmptyState, StatusBadge, ProgressBar, Modal } from '../../components/shared/UI';
 
 export default function StudentFees() {
   const [fees,    setFees]    = useState([]);
   const [loading, setLoading] = useState(true);
+  const [receipt, setReceipt] = useState(null);
 
   useEffect(() => {
     api.get('/student/fees')
@@ -20,7 +22,7 @@ export default function StudentFees() {
 
   return (
     <div>
-      <PageHeader title="Fee Details" subtitle="Your fee payment history" badge={{ text:'FINANCE', color:'amber' }} />
+      <PageHeader title="Fee Details" subtitle="Your fee payment history and receipts" badge={{ text:'FINANCE', color:'amber' }} />
 
       {fees.length > 0 && (
         <div className="card card-glow mb-5" style={{ padding:'1.25rem' }}>
@@ -53,7 +55,7 @@ export default function StudentFees() {
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Type</th><th>Amount</th><th>Month</th><th>Due Date</th><th>Paid On</th><th>Status</th></tr>
+                <tr><th>Type</th><th>Amount</th><th>Month</th><th>Due Date</th><th>Paid On</th><th>Status</th><th>Receipt</th></tr>
               </thead>
               <tbody>
                 {fees.map(f => (
@@ -64,6 +66,13 @@ export default function StudentFees() {
                     <td style={{ fontSize:'0.8rem', color:'#94a3b8' }}>{f.dueDate?new Date(f.dueDate).toLocaleDateString('en-IN'):'—'}</td>
                     <td style={{ fontSize:'0.8rem', color:'#94a3b8' }}>{f.paidDate?new Date(f.paidDate).toLocaleDateString('en-IN'):'—'}</td>
                     <td><StatusBadge status={f.status} /></td>
+                    <td>
+                      {f.status === 'paid' ? (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceipt(f)}>
+                          <FiPrinter size={13} /> Receipt
+                        </button>
+                      ) : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -71,6 +80,26 @@ export default function StudentFees() {
           </div>
         )}
       </div>
+
+      <Modal isOpen={Boolean(receipt)} onClose={() => setReceipt(null)} title="Fee Payment Receipt">
+        {receipt && (
+          <div>
+            <p className="text-xs text-slate-400" style={{ marginBottom: '0.75rem' }}>
+              Verified School Office Payment Receipt
+            </p>
+            <div style={{ padding: '1rem', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }} className="text-sm">
+              <div><strong>Receipt No:</strong> {receipt.receiptNumber || `RCPT-${receipt._id.slice(-6).toUpperCase()}`}</div>
+              <div><strong>Category:</strong> {receipt.type} ({receipt.month || 'General'})</div>
+              <div><strong>Amount Paid:</strong> ₹{receipt.amount?.toLocaleString()}</div>
+              <div><strong>Paid On:</strong> {receipt.paidDate ? new Date(receipt.paidDate).toLocaleDateString('en-IN') : '—'}</div>
+              {receipt.remarks && <div><strong>Notes:</strong> {receipt.remarks}</div>}
+            </div>
+            <button type="button" className="btn btn-primary btn-full" onClick={() => window.print()}>
+              <FiPrinter size={14} /> Print Receipt
+            </button>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

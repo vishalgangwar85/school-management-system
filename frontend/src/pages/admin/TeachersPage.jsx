@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { FiPlus, FiEdit2, FiTrash2 } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiDownload } from 'react-icons/fi';
 import api from '../../utils/api';
+import { downloadAuthorizedCsv } from '../../utils/csv';
 import toast from 'react-hot-toast';
 import { PageHeader, SearchBar, Modal, ConfirmDialog, Skeleton, EmptyState, Pagination, FormField } from '../../components/shared/UI';
 
@@ -37,7 +38,7 @@ export default function TeachersPage() {
   return (
     <div>
       <PageHeader title="Teachers" subtitle={`${total} teaching staff`} badge={{text:'STAFF',color:'purple'}}
-        actions={<button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Teacher</button>}/>
+        actions={<div style={{display:'flex',gap:'0.5rem'}}><button className="btn btn-ghost" onClick={()=>downloadAuthorizedCsv('teachers')}><FiDownload size={14}/>Export CSV</button><button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Teacher</button></div>}/>
       <div className="filter-row"><SearchBar value={search} onChange={setSearch} placeholder="Search by name..."/></div>
       <div className="card card-glow">
         {loading?<Skeleton/>:teachers.length===0?<EmptyState icon="👩‍🏫" title="No teachers" action={<button className="btn btn-primary" onClick={openAdd}>Add Teacher</button>}/>:(
@@ -58,7 +59,7 @@ export default function TeachersPage() {
         <form onSubmit={handleSubmit}><div className="form-grid">
           <FormField label="Full Name" required><input name="name" value={form.name} onChange={hc} className="input"/></FormField>
           <FormField label="Email" required><input name="email" type="email" value={form.email} onChange={hc} className="input"/></FormField>
-          {!editing&&<FormField label="Password"><input name="password" type="password" value={form.password} onChange={hc} className="input" placeholder="Teacher@123"/></FormField>}
+          {!editing&&<FormField label="Initial Password (min 8 chars)" required><input name="password" type="password" minLength={8} required value={form.password} onChange={hc} className="input" placeholder="Min 8 characters"/></FormField>}
           <FormField label="Employee ID" required><input name="employeeId" value={form.employeeId} onChange={hc} className="input" placeholder="EMP001"/></FormField>
           <FormField label="Department" required><select name="department" value={form.department} onChange={hc} className="input"><option value="">Select</option>{DEPTS.map(d=><option key={d}>{d}</option>)}</select></FormField>
           <FormField label="Qualification"><input name="qualification" value={form.qualification} onChange={hc} className="input" placeholder="MSc Mathematics"/></FormField>

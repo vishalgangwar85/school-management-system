@@ -129,8 +129,9 @@ exports.createStudent = async (req, res, next) => {
   let createdUser = null;
   try {
     const {
-      name, email, password = 'Student@123', rollNumber, grade, section,
+      name, email, password, loginId, rollNumber, grade, section,
       classId, phone, dateOfBirth, gender, address, parentName, parentPhone, parentEmail,
+      mustChangePassword,
     } = req.body || {};
 
     if (!name || !email || !rollNumber || !grade || !section) {
@@ -139,22 +140,23 @@ exports.createStudent = async (req, res, next) => {
         message: 'Name, email, rollNumber, grade, and section are required',
       });
     }
-    if (typeof password !== 'string' || password.length < 6) {
+    if (typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters',
+        message: 'An initial password of at least 8 characters is required',
       });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedRoll  = String(rollNumber).trim().toUpperCase();
+    const normalizedLoginId = loginId ? String(loginId).trim().toUpperCase() : normalizedRoll;
 
     const [existingUser, existingStudent] = await Promise.all([
-      User.findOne({ email: normalizedEmail }),
+      User.findOne({ $or: [{ email: normalizedEmail }, { loginId: normalizedLoginId }] }),
       Student.findOne({ rollNumber: normalizedRoll }),
     ]);
     if (existingUser) {
-      return res.status(400).json({ success: false, message: 'email already exists' });
+      return res.status(400).json({ success: false, message: 'email or loginId already exists' });
     }
     if (existingStudent) {
       return res.status(400).json({ success: false, message: 'rollNumber already exists' });
@@ -163,8 +165,10 @@ exports.createStudent = async (req, res, next) => {
     createdUser = await User.create({
       name: String(name).trim(),
       email: normalizedEmail,
+      loginId: normalizedLoginId,
       password,
       role: 'student',
+      mustChangePassword: mustChangePassword !== false,
     });
 
     const studentPayload = {
@@ -326,8 +330,8 @@ exports.createTeacher = async (req, res, next) => {
   let createdUser = null;
   try {
     const {
-      name, email, password = 'Teacher@123', employeeId, department,
-      qualification, phone, address, salary, assignedClasses,
+      name, email, password, loginId, employeeId, department,
+      qualification, phone, address, salary, assignedClasses, mustChangePassword,
     } = req.body || {};
 
     if (!name || !email || !employeeId || !department) {
@@ -336,20 +340,23 @@ exports.createTeacher = async (req, res, next) => {
         message: 'Name, email, employeeId, and department are required',
       });
     }
-    const finalPassword = password && String(password).trim() ? String(password) : 'Teacher@123';
-    if (finalPassword.length < 6) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'An initial password of at least 8 characters is required',
+      });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedEmpId = String(employeeId).trim().toUpperCase();
+    const normalizedLoginId = loginId ? String(loginId).trim().toUpperCase() : normalizedEmpId;
 
     const [existingUser, existingTeacher] = await Promise.all([
-      User.findOne({ email: normalizedEmail }),
+      User.findOne({ $or: [{ email: normalizedEmail }, { loginId: normalizedLoginId }] }),
       Teacher.findOne({ employeeId: normalizedEmpId }),
     ]);
     if (existingUser) {
-      return res.status(400).json({ success: false, message: 'email already exists' });
+      return res.status(400).json({ success: false, message: 'email or loginId already exists' });
     }
     if (existingTeacher) {
       return res.status(400).json({ success: false, message: 'employeeId already exists' });
@@ -358,8 +365,10 @@ exports.createTeacher = async (req, res, next) => {
     createdUser = await User.create({
       name: String(name).trim(),
       email: normalizedEmail,
-      password: finalPassword,
+      loginId: normalizedLoginId,
+      password,
       role: 'teacher',
+      mustChangePassword: mustChangePassword !== false,
     });
 
     const teacher = await Teacher.create({
@@ -684,6 +693,7 @@ exports.updateFee = async (req, res, next) => {
       updates.status = status;
       if (status === 'paid') {
         updates.paidDate = paidDate || new Date();
+        updates.receiptNumber = `RCPT-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
       } else {
         updates.paidDate = null;
       }

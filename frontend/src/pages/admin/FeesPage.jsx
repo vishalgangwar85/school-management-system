@@ -1,5 +1,5 @@
 import React,{useEffect,useState,useCallback} from 'react';
-import {FiPlus,FiEdit2} from 'react-icons/fi';
+import {FiPlus,FiEdit2,FiPrinter} from 'react-icons/fi';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import {PageHeader,Modal,Skeleton,EmptyState,Pagination,StatusBadge,FormField} from '../../components/shared/UI';
@@ -9,6 +9,7 @@ export default function FeesPage(){
   const [status,setStatus]=useState(''); const [page,setPage]=useState(1); const [pages,setPages]=useState(1); const [total,setTotal]=useState(0);
   const [summary,setSummary]=useState(null);
   const [modal,setModal]=useState(false); const [editing,setEditing]=useState(null);
+  const [receipt,setReceipt]=useState(null);
   const [form,setForm]=useState({student:'',amount:'',type:'tuition',status:'pending',dueDate:'',month:'',remarks:''}); const [saving,setSaving]=useState(false);
   const [students,setStudents]=useState([]);
 
@@ -62,11 +63,28 @@ export default function FeesPage(){
                 <td style={{fontSize:'0.8rem',color:'#94a3b8'}}>{f.month||'—'}</td>
                 <td style={{fontSize:'0.8rem',color:'#94a3b8'}}>{f.dueDate?new Date(f.dueDate).toLocaleDateString('en-IN'):'—'}</td>
                 <td><StatusBadge status={f.status}/></td>
-                <td><button className="btn-icon btn-icon-cyan" onClick={()=>openEdit(f)}><FiEdit2 size={14}/></button></td>
+                <td><div style={{display:'flex',gap:'0.25rem'}}><button className="btn-icon btn-icon-cyan" onClick={()=>openEdit(f)}><FiEdit2 size={14}/></button>{f.status==='paid'&&<button className="btn-icon btn-icon-purple" title="Print Receipt" onClick={()=>setReceipt(f)}><FiPrinter size={14}/></button>}</div></td>
               </tr>))}</tbody></table></div>
         )}
       </div>
       <Pagination page={page} pages={pages} onChange={setPage}/>
+
+      <Modal isOpen={Boolean(receipt)} onClose={()=>setReceipt(null)} title="Official Fee Receipt">
+        {receipt && (
+          <div>
+            <p className="text-xs text-slate-400" style={{marginBottom:'0.75rem'}}>Recorded by School Office (Manual / Offline Receipt Reference)</p>
+            <div style={{padding:'1rem',borderRadius:8,border:'1px solid rgba(255,255,255,0.1)',marginBottom:'1rem'}} className="text-sm">
+              <div><strong>Receipt No:</strong> {receipt.receiptNumber || `RCPT-${receipt._id.slice(-6).toUpperCase()}`}</div>
+              <div><strong>Student:</strong> {receipt.student?.user?.name || '—'}</div>
+              <div><strong>Category:</strong> {receipt.type} · {receipt.month || '—'}</div>
+              <div><strong>Amount Paid:</strong> ₹{receipt.amount?.toLocaleString()}</div>
+              <div><strong>Paid Date:</strong> {receipt.paidDate ? new Date(receipt.paidDate).toLocaleDateString('en-IN') : '—'}</div>
+              {receipt.remarks && <div><strong>Remarks:</strong> {receipt.remarks}</div>}
+            </div>
+            <button type="button" className="btn btn-primary btn-full" onClick={()=>window.print()}><FiPrinter size={14}/> Print Receipt</button>
+          </div>
+        )}
+      </Modal>
 
       <Modal isOpen={modal} onClose={()=>setModal(false)} title={editing?'Edit Fee':'New Fee Record'}>
         <form onSubmit={handleSubmit}>

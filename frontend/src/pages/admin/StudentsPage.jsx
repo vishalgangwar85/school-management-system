@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { FiPlus, FiEdit2, FiTrash2, FiRefreshCw } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiDownload } from 'react-icons/fi';
 import api from '../../utils/api';
+import { downloadAuthorizedCsv } from '../../utils/csv';
 import toast from 'react-hot-toast';
 import { PageHeader, SearchBar, Modal, ConfirmDialog, Skeleton, EmptyState, Pagination, StatusBadge, FormField } from '../../components/shared/UI';
 
@@ -60,7 +61,7 @@ export default function StudentsPage() {
   return (
     <div>
       <PageHeader title="Students" subtitle={`${total} enrolled`} badge={{text:'CRUD',color:'cyan'}}
-        actions={<button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Student</button>} />
+        actions={<div style={{display:'flex',gap:'0.5rem'}}><button className="btn btn-ghost" onClick={()=>downloadAuthorizedCsv('students')}><FiDownload size={14}/>Export CSV</button><button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Student</button></div>} />
 
       <div className="filter-row">
         <SearchBar value={search} onChange={setSearch} placeholder="Search name or roll..." />
@@ -111,9 +112,9 @@ export default function StudentsPage() {
           <div className="form-grid">
             <FormField label="Full Name" required><input name="name" value={form.name} onChange={hc} className="input" placeholder="John Doe"/></FormField>
             <FormField label="Email" required><input name="email" type="email" value={form.email} onChange={hc} className="input" placeholder="john@school.com"/></FormField>
-            {!editing&&<FormField label="Password" required><input name="password" type="password" value={form.password} onChange={hc} className="input" placeholder="Min 6 chars"/></FormField>}
+            {!editing&&<FormField label="Initial Password (min 8 chars)" required><input name="password" type="password" minLength={8} required value={form.password} onChange={hc} className="input" placeholder="Min 8 characters"/></FormField>}
             <FormField label="Roll Number" required><input name="rollNumber" value={form.rollNumber} onChange={hc} className="input" placeholder="STU001"/></FormField>
-            <FormField label="Grade" required><select name="grade" value={form.grade} onChange={hc} className="input"><option value="">Select</option>{['9','10','11','12'].map(g=><option key={g}>{g}</option>)}</select></FormField>
+            <FormField label="Grade" required><select name="grade" value={form.grade} onChange={hc} className="input"><option value="">Select</option>{['Nursery','LKG','UKG','1','2','3','4','5','6','7','8','9','10','11','12'].map(g=><option key={g}>{g}</option>)}</select></FormField>
             <FormField label="Section" required><select name="section" value={form.section} onChange={hc} className="input"><option value="">Select</option>{['A','B','C','D'].map(s=><option key={s}>{s}</option>)}</select></FormField>
             <FormField label="Class"><select name="classId" value={form.classId} onChange={hc} className="input"><option value="">Assign class</option>{classes.map(c=><option key={c._id} value={c._id}>{c.name}</option>)}</select></FormField>
             <FormField label="Gender"><select name="gender" value={form.gender} onChange={hc} className="input"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></FormField>

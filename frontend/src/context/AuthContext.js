@@ -32,8 +32,8 @@ export const AuthProvider = ({ children }) => {
     }
   }, [fetchMe]);
 
-  const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
+  const login = async (identifier, password) => {
+    const { data } = await api.post('/auth/login', { identifier, email: identifier, password });
     localStorage.setItem('sms_token', data.token);
     setUser(data.user);
     await fetchMe();
@@ -52,9 +52,10 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{
-      user, profile, loading, login, logout, updateUser,
+      user, profile, loading, login, logout, updateUser, fetchMe,
       isAdmin:   user?.role === 'admin',
       isTeacher: user?.role === 'teacher',
+      isStaff:   user?.role === 'staff',
       isStudent: user?.role === 'student',
     }}>
       {children}

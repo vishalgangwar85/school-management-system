@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiDownload, FiCalendar, FiAward, FiBriefcase, FiMapPin, FiPhone, FiMail, FiSend } from 'react-icons/fi';
+import { FiDownload, FiAward, FiBriefcase, FiMapPin, FiPhone, FiMail, FiSend } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import SiteLayout from '../../components/website/SiteLayout';
+import InteractiveCalendarView from '../../components/shared/InteractiveCalendarView';
 import { useWebsite } from '../../context/WebsiteContext';
 import api from '../../utils/api';
 import usePageMeta from '../../utils/usePageMeta';
@@ -122,17 +123,16 @@ export function DownloadsPage() {
 
 export function CalendarPage() {
   const [entries, setEntries] = useState([]);
-  const [type, setType] = useState('');
   const [loading, setLoading] = useState(true);
   usePageMeta('School Calendar', 'Academic calendar, examination dates, PTMs, holidays, and school events.');
 
   useEffect(() => {
     setLoading(true);
-    api.get('/public/calendar', { params: { type } })
+    api.get('/public/calendar')
       .then((res) => setEntries(res.data?.data || []))
       .catch(() => setEntries([]))
       .finally(() => setLoading(false));
-  }, [type]);
+  }, []);
 
   return (
     <SiteLayout>
@@ -145,33 +145,16 @@ export function CalendarPage() {
       </section>
       <section className="site-section">
         <div className="site-container">
-          <div className="site-filters">
-            {['', 'Academic', 'Examination', 'Holiday', 'Event', 'PTM', 'Activity'].map((t) => (
-              <button key={t || 'all'} type="button" onClick={() => setType(t)} className={`site-chip${type === t ? ' active' : ''}`}>{t || 'All'}</button>
-            ))}
-          </div>
           {loading ? (
             <div className="site-card" style={{ height: '180px', background: 'var(--slate-100)' }} />
           ) : entries.length === 0 ? (
             <div className="site-card"><div className="site-card-body" style={{ color: 'var(--slate-600)' }}>No calendar dates published yet. Add calendar dates from Admin Website Management.</div></div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              {entries.map((c) => (
-                <div key={c._id} className="site-card">
-                  <div className="site-card-body" style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div style={{ minWidth: '130px', fontWeight: 700, color: 'var(--navy-900)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <FiCalendar size={15} style={{ color: 'var(--blue-600)' }} />
-                      {new Date(c.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </div>
-                    <span className="site-badge">{c.type}</span>
-                    <div style={{ flex: 1 }}>
-                      <strong style={{ color: 'var(--navy-900)' }}>{c.title}</strong>
-                      {c.description && <p style={{ fontSize: '0.86rem', color: 'var(--slate-600)' }}>{c.description}</p>}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <InteractiveCalendarView
+              entries={entries}
+              dark={false}
+              types={['Academic', 'Session Start', 'Session End', 'Examination', 'Unit Test', 'Half-Yearly Exam', 'Annual Exam', 'Holiday', 'National Holiday', 'Event', 'PTM', 'Admission', 'Result Declaration', 'Sports Day', 'Cultural Program', 'Activity']}
+            />
           )}
         </div>
       </section>

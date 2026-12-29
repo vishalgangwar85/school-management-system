@@ -9,9 +9,18 @@ const FeeSchema = new mongoose.Schema({
   paidDate:      Date,
   month:         String,
   year:          Number,
+  receiptNumber: { type: String, default: '' },
   transactionId: String,
   remarks:       String,
   collectedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
+
+FeeSchema.pre('save', function(next) {
+  if (this.status === 'paid' && !this.receiptNumber) {
+    const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+    this.receiptNumber = `RCPT-${new Date().getFullYear()}-${rand}`;
+  }
+  next();
+});
 
 module.exports = mongoose.model('Fee', FeeSchema);

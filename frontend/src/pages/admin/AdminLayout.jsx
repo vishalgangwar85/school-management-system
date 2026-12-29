@@ -5,6 +5,8 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import WebsiteManagementPage from './WebsiteManagementPage';
 import TimetablePage         from './TimetablePage';
+import AccountManagementPage from './AccountManagementPage';
+import AcademicErpPage       from './AcademicErpPage';
 import Sidebar from '../../components/shared/Sidebar';
 import AdminDashboard from './AdminDashboard';
 import StudentsPage   from './StudentsPage';
@@ -23,9 +25,11 @@ export default function AdminLayout() {
           <Routes>
             <Route index             element={<AdminDashboard />} />
             <Route path="dashboard"  element={<AdminDashboard />} />
+            <Route path="accounts"   element={<AccountManagementPage />} />
             <Route path="students"   element={<StudentsPage />}   />
             <Route path="teachers"   element={<TeachersPage />}   />
             <Route path="classes"    element={<ClassesPage />}    />
+            <Route path="academics"  element={<AcademicErpPage />} />
             <Route path="attendance" element={<AttendancePage />} />
             <Route path="fees"       element={<FeesPage />}       />
             <Route path="analytics"  element={<AnalyticsPage />}  />
