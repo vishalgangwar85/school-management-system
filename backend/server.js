@@ -50,12 +50,18 @@ const parseAllowedOrigins = () => {
   return origins;
 };
 
+const VERCEL_PREVIEW_ORIGIN_RE = /^https:\/\/edumatrix-[a-z0-9-]+-vishal-6baa\.vercel\.app$/i;
+
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
     const normalized = origin.replace(/\/+$/, '');
     const allowedOrigins = parseAllowedOrigins();
-    if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+    if (
+      allowedOrigins.includes('*') ||
+      allowedOrigins.includes(normalized) ||
+      VERCEL_PREVIEW_ORIGIN_RE.test(normalized)
+    ) {
       return callback(null, true);
     }
     const err = new Error('Not allowed by CORS');
