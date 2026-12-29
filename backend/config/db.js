@@ -142,7 +142,6 @@ const connectDB = async () => {
           const errMsg = `Database isolation check disconnected: connected to "${conn.connection.name}" instead of "${REQUIRED_DB_NAME}"`;
           await mongoose.disconnect().catch(() => {});
           cache.conn = null;
-          cache.promise = null;
           cache.lastError = errMsg;
           console.error(`❌ MongoDB Error: ${errMsg}`);
           return false;
@@ -155,9 +154,11 @@ const connectDB = async () => {
       .catch((error) => {
         cache.lastError = sanitizeErrorMessage(error.message);
         cache.conn = null;
-        cache.promise = null;
         console.error(`❌ MongoDB Error: ${cache.lastError}`);
         return false;
+      })
+      .finally(() => {
+        cache.promise = null;
       });
   }
 
