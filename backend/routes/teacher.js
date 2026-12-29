@@ -1,7 +1,10 @@
 const express = require('express');
 const router  = express.Router();
 const { protect, authorize } = require('../middleware/auth');
-const { getDashboard, getMyStudents, markAttendance, getAttendance, uploadMarks, getClassMarks } = require('../controllers/teacherController');
+const {
+  getDashboard, getMyStudents, markAttendance, getAttendance, uploadMarks, getClassMarks,
+  getAssignments, createAssignment, deleteAssignment, getNotices,
+} = require('../controllers/teacherController');
 
 router.use(protect, authorize('teacher', 'admin'));
 
@@ -11,5 +14,8 @@ router.post('/attendance',   markAttendance);
 router.get('/attendance',    getAttendance);
 router.post('/marks',        uploadMarks);
 router.get('/marks',         getClassMarks);
+router.route('/assignments').get(getAssignments).post(createAssignment);
+router.delete('/assignments/:id', deleteAssignment);
+router.get('/notices',       getNotices);
 
 module.exports = router;

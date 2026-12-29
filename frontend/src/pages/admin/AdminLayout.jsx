@@ -3,6 +3,8 @@
 // ═══════════════════════════════════════════════
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import WebsiteManagementPage from './WebsiteManagementPage';
+import TimetablePage         from './TimetablePage';
 import Sidebar from '../../components/shared/Sidebar';
 import AdminDashboard from './AdminDashboard';
 import StudentsPage   from './StudentsPage';
@@ -20,13 +22,16 @@ export default function AdminLayout() {
         <div className="page-wrapper">
           <Routes>
             <Route index             element={<AdminDashboard />} />
+            <Route path="dashboard"  element={<AdminDashboard />} />
             <Route path="students"   element={<StudentsPage />}   />
             <Route path="teachers"   element={<TeachersPage />}   />
             <Route path="classes"    element={<ClassesPage />}    />
             <Route path="attendance" element={<AttendancePage />} />
             <Route path="fees"       element={<FeesPage />}       />
             <Route path="analytics"  element={<AnalyticsPage />}  />
-            <Route path="*"          element={<Navigate to="/admin" replace />} />
+            <Route path="timetable"  element={<TimetablePage />}  />
+            <Route path="website"    element={<WebsiteManagementPage />} />
+            <Route path="*"          element={<Navigate to="/portal/admin/dashboard" replace />} />
           </Routes>
         </div>
       </main>

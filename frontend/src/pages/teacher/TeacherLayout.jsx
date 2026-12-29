@@ -4,7 +4,10 @@ import Sidebar           from '../../components/shared/Sidebar';
 import TeacherDashboard  from './TeacherDashboard';
 import TeacherStudents   from './TeacherStudents';
 import TeacherAttendance from './TeacherAttendance';
-import TeacherMarks      from './TeacherMarks';
+import TeacherMarks       from './TeacherMarks';
+import TeacherAssignments from './TeacherAssignments';
+import TeacherNotices     from './TeacherNotices';
+import TeacherProfile     from './TeacherProfile';
 
 export default function TeacherLayout() {
   return (
@@ -13,11 +16,15 @@ export default function TeacherLayout() {
       <main className="main-content">
         <div className="page-wrapper">
           <Routes>
-            <Route index             element={<TeacherDashboard />}  />
-            <Route path="students"   element={<TeacherStudents />}   />
-            <Route path="attendance" element={<TeacherAttendance />} />
-            <Route path="marks"      element={<TeacherMarks />}      />
-            <Route path="*"          element={<Navigate to="/teacher" replace />} />
+            <Route index               element={<TeacherDashboard />}   />
+            <Route path="dashboard"    element={<TeacherDashboard />}   />
+            <Route path="students"     element={<TeacherStudents />}    />
+            <Route path="attendance"   element={<TeacherAttendance />}  />
+            <Route path="marks"        element={<TeacherMarks />}       />
+            <Route path="assignments"  element={<TeacherAssignments />} />
+            <Route path="notices"      element={<TeacherNotices />}     />
+            <Route path="profile"      element={<TeacherProfile />}     />
+            <Route path="*"            element={<Navigate to="/portal/teacher/dashboard" replace />} />
           </Routes>
         </div>
       </main>

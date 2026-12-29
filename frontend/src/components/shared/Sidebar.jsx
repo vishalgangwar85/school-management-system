@@ -3,31 +3,43 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   FiHome, FiUsers, FiUserCheck, FiBook, FiCalendar,
-  FiDollarSign, FiBarChart2, FiLogOut, FiMenu, FiX, FiAward, FiSettings
+  FiDollarSign, FiBarChart2, FiLogOut, FiMenu, FiX, FiAward, FiSettings,
+  FiGlobe, FiClock, FiBookOpen, FiBell, FiUser
 } from 'react-icons/fi';
 
 const NAV = {
   admin:   [
-    { to:'/admin',            icon:FiHome,        label:'Dashboard'  },
-    { to:'/admin/students',   icon:FiUsers,       label:'Students'   },
-    { to:'/admin/teachers',   icon:FiUserCheck,   label:'Teachers'   },
-    { to:'/admin/classes',    icon:FiBook,        label:'Classes'    },
-    { to:'/admin/attendance', icon:FiCalendar,    label:'Attendance' },
-    { to:'/admin/fees',       icon:FiDollarSign,  label:'Fees'       },
-    { to:'/admin/analytics',  icon:FiBarChart2,   label:'Analytics'  },
+    { to:'/portal/admin/dashboard',  icon:FiHome,        label:'Dashboard'    },
+    { to:'/portal/admin/students',   icon:FiUsers,       label:'Students'     },
+    { to:'/portal/admin/teachers',   icon:FiUserCheck,   label:'Teachers'     },
+    { to:'/portal/admin/classes',    icon:FiBook,        label:'Classes'      },
+    { to:'/portal/admin/attendance', icon:FiCalendar,    label:'Attendance'   },
+    { to:'/portal/admin/fees',       icon:FiDollarSign,  label:'Fees'         },
+    { to:'/portal/admin/analytics',  icon:FiBarChart2,   label:'Analytics'    },
+    { to:'/portal/admin/timetable',  icon:FiClock,       label:'Timetable'    },
+    { to:'/portal/admin/website',    icon:FiGlobe,       label:'Website CMS'  },
+    { to:'/',                        icon:FiGlobe,       label:'Public Website'},
   ],
   teacher: [
-    { to:'/teacher',            icon:FiHome,      label:'Dashboard'  },
-    { to:'/teacher/students',   icon:FiUsers,     label:'My Students'},
-    { to:'/teacher/attendance', icon:FiCalendar,  label:'Attendance' },
-    { to:'/teacher/marks',      icon:FiAward,     label:'Marks'      },
+    { to:'/portal/teacher/dashboard',   icon:FiHome,     label:'Dashboard'     },
+    { to:'/portal/teacher/students',    icon:FiUsers,    label:'My Students'   },
+    { to:'/portal/teacher/attendance',  icon:FiCalendar, label:'Attendance'    },
+    { to:'/portal/teacher/marks',       icon:FiAward,    label:'Marks'         },
+    { to:'/portal/teacher/assignments', icon:FiBookOpen, label:'Assignments'   },
+    { to:'/portal/teacher/notices',     icon:FiBell,     label:'Notices'       },
+    { to:'/portal/teacher/profile',     icon:FiUser,     label:'Profile'       },
+    { to:'/',                           icon:FiGlobe,    label:'Public Website'},
   ],
   student: [
-    { to:'/student',            icon:FiHome,        label:'Dashboard' },
-    { to:'/student/attendance', icon:FiCalendar,    label:'Attendance'},
-    { to:'/student/marks',      icon:FiAward,       label:'My Marks'  },
-    { to:'/student/fees',       icon:FiDollarSign,  label:'Fees'      },
-    { to:'/student/profile',    icon:FiSettings,    label:'Profile'   },
+    { to:'/portal/student/dashboard',   icon:FiHome,       label:'Dashboard'     },
+    { to:'/portal/student/attendance',  icon:FiCalendar,   label:'Attendance'    },
+    { to:'/portal/student/marks',       icon:FiAward,      label:'My Marks'      },
+    { to:'/portal/student/fees',        icon:FiDollarSign, label:'Fees'          },
+    { to:'/portal/student/assignments', icon:FiBookOpen,   label:'Assignments'   },
+    { to:'/portal/student/notices',     icon:FiBell,       label:'Notices'       },
+    { to:'/portal/student/timetable',   icon:FiClock,      label:'Timetable'     },
+    { to:'/portal/student/profile',     icon:FiSettings,   label:'Profile'       },
+    { to:'/',                           icon:FiGlobe,      label:'Public Website'},
   ],
 };
 
@@ -62,7 +74,7 @@ function SidebarContent({ user, links, initials, avatarCls, badgeCls, onNavClick
       <nav className="sidebar-nav">
         <div className="nav-label">Menu</div>
         {links.map(({ to, icon:Icon, label }) => (
-          <NavLink key={to} to={to} end={to===`/${user?.role}`} onClick={onNavClick}
+          <NavLink key={to} to={to} end={to==='/' || to===`/portal/${user?.role}/dashboard`} onClick={onNavClick}
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
             <Icon size={15} />
             <span>{label}</span>

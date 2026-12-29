@@ -9,10 +9,12 @@ require('dotenv').config();
 const connectDB = require('./config/db');
 
 // Route imports
-const authRoutes    = require('./routes/auth');
-const adminRoutes   = require('./routes/admin');
-const teacherRoutes = require('./routes/teacher');
-const studentRoutes = require('./routes/student');
+const authRoutes         = require('./routes/auth');
+const adminRoutes        = require('./routes/admin');
+const websiteAdminRoutes = require('./routes/websiteAdmin');
+const teacherRoutes      = require('./routes/teacher');
+const studentRoutes      = require('./routes/student');
+const publicRoutes       = require('./routes/public');
 
 if (!process.env.JWT_SECRET) {
   console.warn('⚠️  WARNING: JWT_SECRET is not set. Authentication tokens cannot be signed or verified.');
@@ -153,10 +155,12 @@ app.use('/api', async (req, res, next) => {
 });
 
 // Routes
-app.use('/api/auth',    authRoutes);
-app.use('/api/admin',   adminRoutes);
-app.use('/api/teacher', teacherRoutes);
-app.use('/api/student', studentRoutes);
+app.use('/api/public',        publicRoutes);
+app.use('/api/auth',          authRoutes);
+app.use('/api/admin/website', websiteAdminRoutes);
+app.use('/api/admin',         adminRoutes);
+app.use('/api/teacher',       teacherRoutes);
+app.use('/api/student',       studentRoutes);
 
 // 404
 app.use('*', (req, res) => {

@@ -2,6 +2,8 @@ const Teacher    = require('../models/Teacher');
 const Student    = require('../models/Student');
 const Attendance = require('../models/Attendance');
 const Mark       = require('../models/Mark');
+const Assignment = require('../models/Assignment');
+const Notice     = require('../models/Notice');
 
 const VALID_STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -238,3 +240,82 @@ exports.getClassMarks = async (req, res, next) => {
     next(err);
   }
 };
+
+exports.getAssignments = async (req, res, next) => {
+  try {
+    const teacher = await Teacher.findOne({ user: req.user._id });
+    if (!teacher && req.user.role === 'teacher') {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+    const query = teacher ? { teacher: teacher._id } : {};
+    const assignments = await Assignment.find(query)
+      .populate('class', 'name grade section')
+      .sort('-createdAt');
+    res.json({ success: true, data: assignments });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.createAssignment = async (req, res, next) => {
+  try {
+    const teacher = await Teacher.findOne({ user: req.user._id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+    const { title, description, classId, subject, dueDate, attachmentUrl, maxMarks } = req.body || {};
+    if (!title || !classId || !subject || !dueDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Title, class, subject, and dueDate are required',
+      });
+    }
+    if (req.user.role === 'teacher' && !isClassAssigned(teacher, classId)) {
+      return res.status(403).json({ success: false, message: 'Not assigned to this class' });
+    }
+    const assignment = await Assignment.create({
+      title: String(title).trim(),
+      description: description || '',
+      class: classId,
+      teacher: teacher._id,
+      subject: String(subject).trim(),
+      dueDate,
+      attachmentUrl: attachmentUrl || '',
+      maxMarks: Number(maxMarks) || 20,
+    });
+    const populated = await Assignment.findById(assignment._id).populate('class', 'name grade section');
+    res.status(201).json({ success: true, data: populated });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.deleteAssignment = async (req, res, next) => {
+  try {
+    const teacher = await Teacher.findOne({ user: req.user._id });
+    const assignment = await Assignment.findById(req.params.id);
+    if (!assignment) {
+      return res.status(404).json({ success: false, message: 'Assignment not found' });
+    }
+    if (req.user.role === 'teacher' && (!teacher || assignment.teacher.toString() !== teacher._id.toString())) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this assignment' });
+    }
+    await Assignment.findByIdAndDelete(req.params.id);
+    res.json({ success: true, message: 'Assignment deleted' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getNotices = async (req, res, next) => {
+  try {
+    const notices = await Notice.find({
+      isPublished: true,
+      audience: { $in: ['all', 'teachers'] },
+    }).sort('-isPinned -publishDate -createdAt');
+    res.json({ success: true, data: notices });
+  } catch (err) {
+    next(err);
+  }
+};
+

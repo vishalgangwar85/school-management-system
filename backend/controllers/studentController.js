@@ -2,6 +2,9 @@ const Student    = require('../models/Student');
 const Attendance = require('../models/Attendance');
 const Mark       = require('../models/Mark');
 const Fee        = require('../models/Fee');
+const Assignment = require('../models/Assignment');
+const Notice     = require('../models/Notice');
+const Timetable  = require('../models/Timetable');
 
 exports.getDashboard = async (req, res, next) => {
   try {
@@ -125,3 +128,45 @@ exports.getMyFees = async (req, res, next) => {
     next(err);
   }
 };
+
+exports.getMyAssignments = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user._id });
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    if (!student.class) return res.json({ success: true, data: [] });
+
+    const assignments = await Assignment.find({ class: student.class, isActive: true })
+      .populate({ path: 'teacher', populate: { path: 'user', select: 'name' } })
+      .populate('class', 'name grade section')
+      .sort('dueDate -createdAt');
+    res.json({ success: true, data: assignments });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getMyNotices = async (req, res, next) => {
+  try {
+    const notices = await Notice.find({
+      isPublished: true,
+      audience: { $in: ['all', 'students'] },
+    }).sort('-isPinned -publishDate -createdAt');
+    res.json({ success: true, data: notices });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getMyTimetable = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user._id });
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    if (!student.class) return res.json({ success: true, data: [] });
+
+    const entries = await Timetable.find({ class: student.class }).populate('class', 'name grade section');
+    res.json({ success: true, data: entries });
+  } catch (err) {
+    next(err);
+  }
+};
+

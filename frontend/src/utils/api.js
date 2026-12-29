@@ -28,9 +28,9 @@ api.interceptors.response.use(
     const isLoginRequest = error.config?.url?.includes('/auth/login');
     if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('sms_token');
-      if (window.location.pathname !== '/login') {
+      if (window.location.pathname !== '/portal/login' && window.location.pathname !== '/login') {
         toast.error('Session expired. Please login again.');
-        window.location.href = '/login';
+        window.location.href = '/portal/login';
       }
     } else if (error.response?.status === 403) {
       toast.error(error.response?.data?.message || 'Access denied');

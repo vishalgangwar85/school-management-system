@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { FiMail, FiLock, FiEye, FiEyeOff, FiZap } from 'react-icons/fi';
 import toast from 'react-hot-toast';
@@ -24,7 +24,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      navigate(`/${user.role}`);
+      navigate(`/portal/${user.role}/dashboard`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Login failed');
     } finally {
@@ -48,6 +48,11 @@ export default function LoginPage() {
       <div style={{ position:'absolute', bottom:'-80px', right:'20%', width:'300px', height:'300px', background:'rgba(124,58,237,0.07)', borderRadius:'50%', filter:'blur(80px)', pointerEvents:'none' }} />
 
       <div style={{ width:'100%', maxWidth:'420px', animation:'slideUp 0.4s ease' }}>
+        <div style={{ marginBottom:'1rem', textAlign:'left' }}>
+          <Link to="/" style={{ fontSize:'0.8rem', color:'#94a3b8', display:'inline-flex', alignItems:'center', gap:'0.35rem' }}>
+            &larr; Back to School Website
+          </Link>
+        </div>
         {/* Branding */}
         <div style={{ textAlign:'center', marginBottom:'2.5rem' }}>
           <div style={{
