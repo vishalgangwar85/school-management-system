@@ -2,9 +2,23 @@ const mongoose = require('mongoose');
 
 const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const REQUIRED_DB_NAME = 'edumatrix_school';
+const DEDICATED_SCHOOL_HOST = 'school.lstdbnr.mongodb.net';
 
 const sanitizeErrorMessage = (msg) =>
   String(msg || 'Unknown MongoDB error').replace(/mongodb(\+srv)?:\/\/[^\s'"]+/gi, '[REDACTED_URI]');
+
+const extractHostFromUri = (uri) => {
+  try {
+    const clean = String(uri || '').trim();
+    const atIdx = clean.indexOf('@');
+    if (atIdx === -1) return '';
+    const afterAt = clean.slice(atIdx + 1);
+    const endIdx = afterAt.search(/[/?]/);
+    return (endIdx === -1 ? afterAt : afterAt.slice(0, endIdx)).toLowerCase().trim();
+  } catch {
+    return '';
+  }
+};
 
 const extractDbNameFromUri = (uri) => {
   try {
@@ -58,6 +72,7 @@ const attachListeners = () => {
 const getMongooseOptions = () => {
   if (isServerless) {
     return {
+      dbName: REQUIRED_DB_NAME,
       maxPoolSize: 5,
       minPoolSize: 0,
       maxIdleTimeMS: 20000,
@@ -68,6 +83,7 @@ const getMongooseOptions = () => {
     };
   }
   return {
+    dbName: REQUIRED_DB_NAME,
     maxPoolSize: 10,
     serverSelectionTimeoutMS: 10000,
     connectTimeoutMS: 10000,
@@ -105,7 +121,10 @@ const connectDB = async () => {
   }
 
   const targetDbName = extractDbNameFromUri(uri);
-  if (targetDbName !== REQUIRED_DB_NAME) {
+  const targetHost = extractHostFromUri(uri);
+  const isDedicatedSchoolHostWithEmptyDb = !targetDbName && targetHost === DEDICATED_SCHOOL_HOST;
+
+  if (targetDbName !== REQUIRED_DB_NAME && !isDedicatedSchoolHostWithEmptyDb) {
     cache.conn = null;
     cache.promise = null;
     cache.lastError = `Database isolation check blocked connection: target database "${targetDbName || '(unspecified)'}" must be "${REQUIRED_DB_NAME}"`;
@@ -146,7 +165,9 @@ const connectDB = async () => {
 };
 
 connectDB.REQUIRED_DB_NAME = REQUIRED_DB_NAME;
+connectDB.DEDICATED_SCHOOL_HOST = DEDICATED_SCHOOL_HOST;
 connectDB.extractDbNameFromUri = extractDbNameFromUri;
+connectDB.extractHostFromUri = extractHostFromUri;
 connectDB.sanitizeErrorMessage = sanitizeErrorMessage;
 connectDB.getLastDbError = () => cache.lastError;
 
