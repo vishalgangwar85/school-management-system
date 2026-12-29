@@ -5,6 +5,7 @@ const Class      = require('../models/Class');
 const Attendance = require('../models/Attendance');
 const Fee        = require('../models/Fee');
 const Mark       = require('../models/Mark');
+const Assignment = require('../models/Assignment');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -445,6 +446,8 @@ exports.deleteTeacher = async (req, res, next) => {
 
     await Promise.all([
       Class.updateMany({ teacher: teacher._id }, { $unset: { teacher: 1 } }),
+      Assignment.deleteMany({ teacher: teacher._id }),
+      Mark.updateMany({ teacher: teacher._id }, { $unset: { teacher: 1 } }),
       User.findByIdAndDelete(teacher.user),
       Teacher.findByIdAndDelete(req.params.id),
     ]);

@@ -80,8 +80,12 @@ export default function TeacherProfile() {
                 <input className="input" value={profile?.employeeId || '—'} disabled />
               </div>
               <div className="field">
-                <label className="field-label">Subject Specialization</label>
-                <input className="input" value={profile?.subject || '—'} disabled />
+                <label className="field-label">Department</label>
+                <input className="input" value={profile?.department || '—'} disabled />
+              </div>
+              <div className="field">
+                <label className="field-label">Qualification</label>
+                <input className="input" value={profile?.qualification || '—'} disabled />
               </div>
             </div>
             <div className="field">

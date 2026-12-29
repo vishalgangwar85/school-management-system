@@ -8,4 +8,3 @@ frontend/build/
 *.log
 Document/
 .vscode/
-{backend/

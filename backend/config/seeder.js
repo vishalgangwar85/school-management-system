@@ -11,11 +11,11 @@ const Mark       = require('../models/Mark');
 
 const seed = async () => {
   const connected = await connectDB();
-  if (!connected) {
-    console.error('❌ Cannot seed without an active MongoDB connection.');
+  if (!connected || mongoose.connection.name !== 'edumatrix_school') {
+    console.error('❌ Cannot seed without an active isolated connection to edumatrix_school.');
     process.exit(1);
   }
-  console.log('🌱 Seeding database...');
+  console.log('🌱 Seeding edumatrix_school database...');
 
   // Clear all
   await Promise.all([
@@ -34,12 +34,12 @@ const seed = async () => {
     { name: 'Class 12-B', grade: '12', section: 'B', subject: 'Chemistry',   room: '301' },
   ]);
 
-  // Teachers
-  const teacherUsers = await User.insertMany([
+  // Teachers (use User.create so pre-save bcrypt password hashing runs cleanly)
+  const teacherUsers = await Promise.all([
     { name: 'Dr. Sarah Johnson', email: 'sarah@school.com', password: 'Teacher@123', role: 'teacher' },
     { name: 'Mr. Rahul Sharma',  email: 'rahul@school.com', password: 'Teacher@123', role: 'teacher' },
     { name: 'Ms. Priya Mehta',   email: 'priya@school.com', password: 'Teacher@123', role: 'teacher' },
-  ]);
+  ].map((u) => User.create(u)));
   const teachers = await Teacher.insertMany([
     { user: teacherUsers[0]._id, employeeId: 'EMP001', department: 'Mathematics', qualification: 'PhD Mathematics', phone: '9876543210', assignedClasses: [classes[0]._id, classes[1]._id] },
     { user: teacherUsers[1]._id, employeeId: 'EMP002', department: 'Physics',     qualification: 'MSc Physics',     phone: '9876543211', assignedClasses: [classes[2]._id] },

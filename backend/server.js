@@ -35,13 +35,23 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// CORS configuration (supports comma-separated CLIENT_URL origins)
+// CORS configuration (always allows production frontend + comma-separated CLIENT_URL origins)
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://edumatrix-pro.vercel.app',
+  'https://edumatrix-pro-vishal-6baa.vercel.app',
+  'https://edumatrix-pro-git-main-vishal-6baa.vercel.app',
+];
+
 const parseAllowedOrigins = () => {
   const raw = process.env.CLIENT_URL || 'http://localhost:3000';
   const origins = raw
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+
+  for (const prodOrigin of DEFAULT_ALLOWED_ORIGINS) {
+    if (!origins.includes(prodOrigin)) origins.push(prodOrigin);
+  }
 
   if (process.env.NODE_ENV !== 'production') {
     if (!origins.includes('http://localhost:3000')) origins.push('http://localhost:3000');
@@ -101,7 +111,8 @@ app.get('/api/health', async (req, res) => {
   await connectDB();
   const state = mongoose.connection.readyState;
   const dbStatus = DB_STATES[state] || 'unknown';
-  let dbHealthy = state === 1;
+  const dbName = state === 1 ? mongoose.connection.name : null;
+  let dbHealthy = state === 1 && dbName === connectDB.REQUIRED_DB_NAME;
 
   if (dbHealthy && mongoose.connection.db) {
     try {
@@ -120,7 +131,9 @@ app.get('/api/health', async (req, res) => {
       connected: dbHealthy,
       status: dbHealthy ? 'connected' : dbStatus,
       state,
-      name: dbHealthy ? mongoose.connection.name : null,
+      name: dbName,
+      requiredDatabase: connectDB.REQUIRED_DB_NAME,
+      isolatedToRequiredDb: dbHealthy,
     },
     uptime: Math.round(process.uptime()),
     time: new Date().toISOString(),
@@ -151,7 +164,11 @@ app.use('/api/auth/login', rateLimit({
 app.use('/api', async (req, res, next) => {
   if (req.path === '/health') return next();
   const connected = await connectDB();
-  if (!connected || mongoose.connection.readyState !== 1) {
+  if (
+    !connected ||
+    mongoose.connection.readyState !== 1 ||
+    mongoose.connection.name !== connectDB.REQUIRED_DB_NAME
+  ) {
     return res.status(503).json({
       success: false,
       message: 'Database connection unavailable. Please try again shortly.',
@@ -175,10 +192,11 @@ app.use('*', (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  const safeMsg = connectDB.sanitizeErrorMessage(err?.message || 'Server Error');
   if (process.env.NODE_ENV !== 'production') {
-    console.error(err);
+    console.error(safeMsg, err?.stack ? connectDB.sanitizeErrorMessage(err.stack) : '');
   } else {
-    console.error(err.message);
+    console.error(safeMsg);
   }
 
   if (err.type === 'entity.parse.failed') {
@@ -202,9 +220,10 @@ app.use((err, req, res, next) => {
     return res.status(401).json({ success: false, message: 'Token expired' });
   }
 
-  res.status(err.statusCode || 500).json({
+  const statusCode = err.statusCode || 500;
+  res.status(statusCode).json({
     success: false,
-    message: err.statusCode && err.statusCode < 500 ? err.message : (err.message || 'Server Error'),
+    message: statusCode < 500 ? safeMsg : (process.env.NODE_ENV === 'production' ? 'Server Error' : safeMsg),
   });
 });
 
