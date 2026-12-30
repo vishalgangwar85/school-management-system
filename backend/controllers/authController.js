@@ -24,89 +24,105 @@ const sendToken = (user, status, res) => {
 // GET /api/auth/setup-status
 exports.getSetupStatus = async (req, res, next) => {
   try {
-    const adminExists = await User.exists({ role: 'admin' });
-    res.json({ success: true, needsSetup: !adminExists });
+    const adminCount = await User.countDocuments({ role: 'admin' });
+    res.json({
+      success: true,
+      needsInitialAdmin: adminCount === 0,
+    });
   } catch (err) {
     next(err);
   }
 };
 
-// POST /api/auth/setup-admin (only available when zero admin accounts exist)
-exports.setupFirstAdmin = async (req, res, next) => {
+// POST /api/auth/setup-admin (only usable while 0 admin users exist in DB)
+exports.setupInitialAdmin = async (req, res, next) => {
   try {
     const adminCount = await User.countDocuments({ role: 'admin' });
     if (adminCount > 0) {
       return res.status(403).json({
         success: false,
-        message: 'Initial administrator setup is already complete.',
+        message: 'Initial administrator setup is already complete. Please sign in or contact an existing admin.',
       });
     }
 
     const { name, email, loginId, password } = req.body || {};
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Name, email, and strong password are required',
-      });
+    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string') {
+      return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
     }
-    if (typeof password !== 'string' || password.length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: 'Administrator password must be at least 8 characters long',
-      });
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long' });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const normalizedLoginId = loginId ? String(loginId).trim().toUpperCase() : 'ADM001';
-
-    const existing = await User.findOne({
-      $or: [{ email: normalizedEmail }, { loginId: normalizedLoginId }],
-    });
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
-      return res.status(400).json({ success: false, message: 'Email or Login ID already in use' });
+      return res.status(400).json({ success: false, message: 'Email already in use' });
     }
 
-    const admin = await User.create({
-      name: String(name).trim(),
+    const payload = {
+      name: name.trim(),
       email: normalizedEmail,
-      loginId: normalizedLoginId,
       password,
       role: 'admin',
       isActive: true,
-    });
+      lastLogin: new Date(),
+    };
+    if (typeof loginId === 'string' && loginId.trim()) {
+      payload.loginId = loginId.trim().toUpperCase();
+    }
 
+    const admin = await User.create(payload);
     sendToken(admin, 201, res);
   } catch (err) {
     next(err);
   }
 };
 
-// POST /api/auth/login (supports email OR loginId)
+// POST /api/auth/login (accepts email or loginId)
 exports.login = async (req, res, next) => {
   try {
     const { email, identifier, password } = req.body || {};
     const rawId = typeof identifier === 'string' && identifier.trim() ? identifier : email;
+
     if (typeof rawId !== 'string' || typeof password !== 'string' || !rawId.trim() || !password) {
-      return res.status(400).json({ success: false, message: 'Email/Login ID and password required' });
+      return res.status(400).json({ success: false, message: 'Email / Login ID and password are required' });
     }
 
-    const trimmed = rawId.trim();
-    const user = await User.findOne({
-      $or: [
-        { email: trimmed.toLowerCase() },
-        { loginId: trimmed.toUpperCase() },
-      ],
-    }).select('+password');
+    const clean = rawId.trim();
+    const query = clean.includes('@')
+      ? { email: clean.toLowerCase() }
+      : { $or: [{ loginId: clean.toUpperCase() }, { email: clean.toLowerCase() }] };
 
-    if (!user || !(await user.matchPassword(password))) {
+    const user = await User.findOne(query).select('+password +failedLoginAttempts +lockUntil');
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+
+    if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+      return res.status(429).json({
+        success: false,
+        message: 'Account temporarily locked due to failed login attempts. Try again later.',
+      });
+    }
+
+    const matched = await user.matchPassword(password);
+    if (!matched) {
+      const nextAttempts = (user.failedLoginAttempts || 0) + 1;
+      user.failedLoginAttempts = nextAttempts;
+      if (nextAttempts >= 10) {
+        user.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+      }
+      await user.save({ validateBeforeSave: false });
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
     if (!user.isActive) {
-      return res.status(401).json({ success: false, message: 'Account is deactivated. Contact the School Administrator.' });
+      return res.status(401).json({ success: false, message: 'Account deactivated. Contact administrator.' });
     }
 
-    user.lastLogin = new Date();
+    user.failedLoginAttempts = 0;
+    user.lockUntil = undefined;
+    user.lastLogin = Date.now();
     await user.save({ validateBeforeSave: false });
     sendToken(user, 200, res);
   } catch (err) {
@@ -177,31 +193,7 @@ exports.changePassword = async (req, res, next) => {
     user.password = newPassword;
     user.mustChangePassword = false;
     await user.save();
-    res.json({ success: true, message: 'Password updated cleanly' });
-  } catch (err) {
-    next(err);
-  }
-};
-
-// POST /api/auth/forgot-password (generates hashed 15-min token; never leaks existence or raw token in public response)
-exports.forgotPassword = async (req, res, next) => {
-  try {
-    const { identifier, email } = req.body || {};
-    const rawId = String(identifier || email || '').trim();
-    if (!rawId) {
-      return res.status(400).json({ success: false, message: 'Email or Login ID is required' });
-    }
-    const user = await User.findOne({
-      $or: [{ email: rawId.toLowerCase() }, { loginId: rawId.toUpperCase() }],
-    });
-    if (user && user.isActive) {
-      user.createPasswordResetToken();
-      await user.save({ validateBeforeSave: false });
-    }
-    res.json({
-      success: true,
-      message: 'If an active account matches those details, a password reset request has been recorded. Contact your School Administrator for verified password reset assistance.',
-    });
+    res.json({ success: true, message: 'Password updated successfully' });
   } catch (err) {
     next(err);
   }
@@ -211,24 +203,32 @@ exports.forgotPassword = async (req, res, next) => {
 exports.resetPasswordWithToken = async (req, res, next) => {
   try {
     const { token, newPassword } = req.body || {};
-    if (!token || !newPassword || String(newPassword).length < 8) {
-      return res.status(400).json({ success: false, message: 'Valid reset token and new password (min 8 chars) required' });
+    if (typeof token !== 'string' || !token.trim() || typeof newPassword !== 'string') {
+      return res.status(400).json({ success: false, message: 'Reset token and new password are required' });
     }
-    const tokenHash = crypto.createHash('sha256').update(String(token).trim()).digest('hex');
+    if (newPassword.length < 8) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 8 characters' });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token.trim()).digest('hex');
     const user = await User.findOne({
-      passwordResetTokenHash: tokenHash,
-      passwordResetExpires: { $gt: new Date() },
-    }).select('+password');
+      resetPasswordToken: hashedToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    }).select('+password +resetPasswordToken +resetPasswordExpire');
 
     if (!user) {
-      return res.status(400).json({ success: false, message: 'Reset token is invalid or expired' });
+      return res.status(400).json({ success: false, message: 'Reset token is invalid or has expired' });
     }
-    user.password = String(newPassword);
+
+    user.password = newPassword;
     user.mustChangePassword = false;
-    user.passwordResetTokenHash = undefined;
-    user.passwordResetExpires = undefined;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    user.failedLoginAttempts = 0;
+    user.lockUntil = undefined;
     await user.save();
-    res.json({ success: true, message: 'Password reset successful. Please sign in with your new password.' });
+
+    res.json({ success: true, message: 'Password has been reset cleanly. You may now sign in.' });
   } catch (err) {
     next(err);
   }

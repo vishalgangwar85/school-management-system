@@ -1,14 +1,15 @@
-const Teacher        = require('../models/Teacher');
-const Student        = require('../models/Student');
-const Attendance     = require('../models/Attendance');
-const Mark           = require('../models/Mark');
-const Assignment     = require('../models/Assignment');
-const Notice         = require('../models/Notice');
-const Timetable      = require('../models/Timetable');
-const SchoolCalendar = require('../models/SchoolCalendar');
-const Syllabus       = require('../models/Syllabus');
-const Exam           = require('../models/Exam');
-const LeaveRequest   = require('../models/LeaveRequest');
+const Teacher    = require('../models/Teacher');
+const Student    = require('../models/Student');
+const Attendance = require('../models/Attendance');
+const Mark       = require('../models/Mark');
+const Assignment      = require('../models/Assignment');
+const Notice          = require('../models/Notice');
+const Syllabus        = require('../models/Syllabus');
+const Exam            = require('../models/Exam');
+const Timetable       = require('../models/Timetable');
+const SchoolCalendar  = require('../models/SchoolCalendar');
+const StaffAttendance = require('../models/StaffAttendance');
+const LeaveRequest    = require('../models/LeaveRequest');
 
 const VALID_STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -324,147 +325,156 @@ exports.getNotices = async (req, res, next) => {
   }
 };
 
-exports.getMyTimetable = async (req, res, next) => {
+exports.getSyllabus = async (req, res, next) => {
   try {
     const teacher = await Teacher.findOne({ user: req.user._id });
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
-    const entries = await Timetable.find({ class: { $in: teacher.assignedClasses } })
-      .populate('class', 'name grade section');
-    res.json({ success: true, data: entries });
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getCalendar = async (req, res, next) => {
-  try {
-    const entries = await SchoolCalendar.find({ isPublished: true }).sort('date');
-    res.json({ success: true, data: entries });
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getMySyllabus = async (req, res, next) => {
-  try {
-    const teacher = await Teacher.findOne({ user: req.user._id });
-    if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
-    const items = await Syllabus.find({
-      isPublished: true,
+    const list = await Syllabus.find({
       $or: [{ teacher: teacher._id }, { class: { $in: teacher.assignedClasses } }],
     })
       .populate('class', 'name grade section')
-      .sort('-createdAt');
-    res.json({ success: true, data: items });
-  } catch (err) {
-    next(err);
-  }
+      .sort('grade subject');
+    res.json({ success: true, data: list });
+  } catch (err) { next(err); }
 };
 
-exports.updateSyllabusProgress = async (req, res, next) => {
+exports.updateChapterStatus = async (req, res, next) => {
   try {
     const teacher = await Teacher.findOne({ user: req.user._id });
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+
     const syllabus = await Syllabus.findById(req.params.id);
     if (!syllabus) return res.status(404).json({ success: false, message: 'Syllabus not found' });
-
-    const assigned = teacher.assignedClasses.some((c) => c.toString() === String(syllabus.class));
-    const isOwner = syllabus.teacher && syllabus.teacher.toString() === teacher._id.toString();
-    if (!assigned && !isOwner && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Not assigned to this syllabus' });
+    if (
+      syllabus.teacher?.toString() !== teacher._id.toString() &&
+      !isClassAssigned(teacher, syllabus.class)
+    ) {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this syllabus' });
     }
 
-    const { unitId, status, completionPercent } = req.body || {};
-    const unit = syllabus.units.id(unitId);
-    if (!unit) return res.status(404).json({ success: false, message: 'Syllabus unit not found' });
+    const chapter = syllabus.chapters.id(req.params.chapterId);
+    if (!chapter) return res.status(404).json({ success: false, message: 'Chapter not found' });
 
-    if (['not_started', 'in_progress', 'completed'].includes(status)) {
-      unit.status = status;
-      unit.completedAt = status === 'completed' ? new Date() : undefined;
-      if (status === 'completed' && completionPercent === undefined) unit.completionPercent = 100;
+    const { status } = req.body || {};
+    if (!['pending', 'in_progress', 'completed'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status' });
     }
-    if (completionPercent !== undefined) {
-      unit.completionPercent = Math.max(0, Math.min(100, Number(completionPercent) || 0));
-    }
+    chapter.status = status;
+    chapter.completedAt = status === 'completed' ? new Date() : undefined;
     await syllabus.save();
     res.json({ success: true, data: syllabus });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 exports.getExams = async (req, res, next) => {
   try {
     const teacher = await Teacher.findOne({ user: req.user._id });
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
-    const exams = await Exam.find({ isPublished: true })
-      .populate('schedules.class', 'name grade section')
-      .sort('-startDate');
+    const exams = await Exam.find({ class: { $in: teacher.assignedClasses } })
+      .populate('class', 'name grade section')
+      .sort('-startDate -createdAt');
     res.json({ success: true, data: exams });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
-exports.getLeaves = async (req, res, next) => {
+exports.getTimetable = async (req, res, next) => {
   try {
     const teacher = await Teacher.findOne({ user: req.user._id });
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
-    const [myLeaves, studentLeaves] = await Promise.all([
-      LeaveRequest.find({ applicant: req.user._id }).populate('reviewedBy', 'name').sort('-createdAt'),
-      LeaveRequest.find({ role: 'student', class: { $in: teacher.assignedClasses } })
-        .populate('applicant', 'name email loginId')
-        .populate('class', 'name grade section')
-        .sort('-createdAt'),
-    ]);
-    res.json({ success: true, data: { myLeaves, studentLeaves } });
-  } catch (err) {
-    next(err);
-  }
+    const entries = await Timetable.find({ class: { $in: teacher.assignedClasses } })
+      .populate('class', 'name grade section');
+    res.json({ success: true, data: entries });
+  } catch (err) { next(err); }
 };
 
-exports.applyLeave = async (req, res, next) => {
+exports.getCalendar = async (req, res, next) => {
   try {
-    const { leaveType, fromDate, toDate, reason } = req.body || {};
-    if (!fromDate || !toDate || !reason) {
-      return res.status(400).json({ success: false, message: 'fromDate, toDate, and reason are required' });
+    const entries = await SchoolCalendar.find({
+      isPublished: true,
+      audience: { $in: ['all', 'portal', 'teachers'] },
+    }).sort('date');
+    res.json({ success: true, data: entries });
+  } catch (err) { next(err); }
+};
+
+exports.getPerformance = async (req, res, next) => {
+  try {
+    const teacher = await Teacher.findOne({ user: req.user._id });
+    if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+
+    const students = await Student.find({ class: { $in: teacher.assignedClasses } })
+      .populate('user', 'name email')
+      .populate('class', 'name grade section')
+      .lean();
+    const sIds = students.map((s) => s._id);
+
+    const [marksAgg, attAgg] = await Promise.all([
+      Mark.aggregate([
+        { $match: { student: { $in: sIds } } },
+        { $group: { _id: '$student', avgPct: { $avg: { $multiply: [{ $divide: ['$obtainedMarks', '$maxMarks'] }, 100] } }, examCount: { $sum: 1 } } },
+      ]),
+      Attendance.aggregate([
+        { $match: { student: { $in: sIds } } },
+        {
+          $group: {
+            _id: '$student',
+            total: { $sum: 1 },
+            present: { $sum: { $cond: [{ $eq: ['$status', 'present'] }, 1, 0] } },
+          },
+        },
+      ]),
+    ]);
+
+    const mMap = new Map(marksAgg.map((r) => [r._id.toString(), r]));
+    const aMap = new Map(attAgg.map((r) => [r._id.toString(), r]));
+
+    const report = students.map((s) => {
+      const m = mMap.get(s._id.toString());
+      const a = aMap.get(s._id.toString());
+      return {
+        _id: s._id,
+        name: s.user?.name,
+        rollNumber: s.rollNumber,
+        className: s.class?.name || `${s.grade}-${s.section}`,
+        avgPercentage: m ? +m.avgPct.toFixed(1) : 0,
+        examCount: m ? m.examCount : 0,
+        attendancePct: a && a.total ? +((a.present / a.total) * 100).toFixed(1) : 0,
+      };
+    });
+
+    res.json({ success: true, data: report });
+  } catch (err) { next(err); }
+};
+
+exports.getMyAttendance = async (req, res, next) => {
+  try {
+    const records = await StaffAttendance.find({ user: req.user._id }).sort('-date');
+    res.json({ success: true, data: records });
+  } catch (err) { next(err); }
+};
+
+exports.getMyLeaves = async (req, res, next) => {
+  try {
+    const leaves = await LeaveRequest.find({ user: req.user._id }).sort('-createdAt');
+    res.json({ success: true, data: leaves });
+  } catch (err) { next(err); }
+};
+
+exports.submitLeave = async (req, res, next) => {
+  try {
+    const { leaveType, startDate, endDate, reason } = req.body || {};
+    if (!startDate || !endDate || !reason) {
+      return res.status(400).json({ success: false, message: 'startDate, endDate, and reason required' });
     }
     const leave = await LeaveRequest.create({
-      applicant: req.user._id,
+      user: req.user._id,
       role: 'teacher',
-      leaveType: leaveType || 'Casual',
-      fromDate,
-      toDate,
+      leaveType: leaveType || 'Personal',
+      startDate,
+      endDate,
       reason: String(reason).trim(),
     });
     res.status(201).json({ success: true, data: leave });
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.reviewStudentLeave = async (req, res, next) => {
-  try {
-    const teacher = await Teacher.findOne({ user: req.user._id });
-    if (!teacher) return res.status(404).json({ success: false, message: 'Teacher profile not found' });
-    const leave = await LeaveRequest.findById(req.params.id);
-    if (!leave || leave.role !== 'student') {
-      return res.status(404).json({ success: false, message: 'Student leave request not found' });
-    }
-    if (!leave.class || !isClassAssigned(teacher, leave.class)) {
-      return res.status(403).json({ success: false, message: 'Not assigned to this student class' });
-    }
-    const { status, reviewNotes } = req.body || {};
-    if (!['approved', 'rejected'].includes(status)) {
-      return res.status(400).json({ success: false, message: 'Status must be approved or rejected' });
-    }
-    leave.status = status;
-    leave.reviewNotes = reviewNotes || '';
-    leave.reviewedBy = req.user._id;
-    await leave.save();
-    res.json({ success: true, data: leave });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 

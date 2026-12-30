@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { FiPlus, FiEdit2, FiTrash2, FiDownload } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import api from '../../utils/api';
-import { downloadAuthorizedCsv } from '../../utils/csv';
 import toast from 'react-hot-toast';
 import { PageHeader, SearchBar, Modal, ConfirmDialog, Skeleton, EmptyState, Pagination, FormField } from '../../components/shared/UI';
 
@@ -11,7 +10,7 @@ export default function TeachersPage() {
   const [teachers,setTeachers]=useState([]); const [loading,setLoading]=useState(true);
   const [search,setSearch]=useState(''); const [page,setPage]=useState(1); const [pages,setPages]=useState(1); const [total,setTotal]=useState(0);
   const [modal,setModal]=useState(false); const [editing,setEditing]=useState(null);
-  const [form,setForm]=useState({name:'',email:'',password:'',employeeId:'',department:'',qualification:'',phone:'',salary:''}); const [saving,setSaving]=useState(false);
+  const [form,setForm]=useState({name:'',email:'',loginId:'',password:'',employeeId:'',department:'',qualification:'',subjects:'',phone:'',salary:''}); const [saving,setSaving]=useState(false);
   const [delDlg,setDelDlg]=useState({open:false,id:null}); const [deleting,setDeleting]=useState(false);
 
   const fetch = useCallback(async()=>{
@@ -23,11 +22,11 @@ export default function TeachersPage() {
   useEffect(()=>{fetch();},[fetch]);
   useEffect(()=>{setPage(1);},[search]);
 
-  const openAdd  = ()=>{ setEditing(null); setForm({name:'',email:'',password:'',employeeId:'',department:'',qualification:'',phone:'',salary:''}); setModal(true); };
-  const openEdit = t=>{ setEditing(t._id); setForm({name:t.user?.name||'',email:t.user?.email||'',password:'',employeeId:t.employeeId||'',department:t.department||'',qualification:t.qualification||'',phone:t.phone||'',salary:t.salary||''}); setModal(true); };
+  const openAdd  = ()=>{ setEditing(null); setForm({name:'',email:'',loginId:'',password:'',employeeId:'',department:'',qualification:'',subjects:'',phone:'',salary:''}); setModal(true); };
+  const openEdit = t=>{ setEditing(t._id); setForm({name:t.user?.name||'',email:t.user?.email||'',loginId:t.user?.loginId||'',password:'',employeeId:t.employeeId||'',department:t.department||'',qualification:t.qualification||'',subjects:Array.isArray(t.subjects)?t.subjects.join(', '):'',phone:t.phone||'',salary:t.salary||''}); setModal(true); };
   const hc = e=>setForm(p=>({...p,[e.target.name]:e.target.value}));
 
-  const handleSubmit = async e=>{ e.preventDefault(); if(!form.name||!form.email||!form.employeeId||!form.department){toast.error('Name, email, ID & dept required');return;} setSaving(true);
+  const handleSubmit = async e=>{ e.preventDefault(); if(!form.name||!form.email||!form.employeeId||!form.department){toast.error('Name, email, ID & dept required');return;} if(!editing&&(!form.password||form.password.length<8)){toast.error('Initial password must be at least 8 characters');return;} setSaving(true);
     try{ if(editing){await api.put(`/admin/teachers/${editing}`,form);toast.success('Updated');}else{await api.post('/admin/teachers',form);toast.success('Added');} setModal(false);fetch(); }
     catch(err){toast.error(err.response?.data?.message||'Save failed');} finally{setSaving(false);} };
 
@@ -38,7 +37,7 @@ export default function TeachersPage() {
   return (
     <div>
       <PageHeader title="Teachers" subtitle={`${total} teaching staff`} badge={{text:'STAFF',color:'purple'}}
-        actions={<div style={{display:'flex',gap:'0.5rem'}}><button className="btn btn-ghost" onClick={()=>downloadAuthorizedCsv('teachers')}><FiDownload size={14}/>Export CSV</button><button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Teacher</button></div>}/>
+        actions={<button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Teacher</button>}/>
       <div className="filter-row"><SearchBar value={search} onChange={setSearch} placeholder="Search by name..."/></div>
       <div className="card card-glow">
         {loading?<Skeleton/>:teachers.length===0?<EmptyState icon="👩‍🏫" title="No teachers" action={<button className="btn btn-primary" onClick={openAdd}>Add Teacher</button>}/>:(
@@ -59,9 +58,11 @@ export default function TeachersPage() {
         <form onSubmit={handleSubmit}><div className="form-grid">
           <FormField label="Full Name" required><input name="name" value={form.name} onChange={hc} className="input"/></FormField>
           <FormField label="Email" required><input name="email" type="email" value={form.email} onChange={hc} className="input"/></FormField>
-          {!editing&&<FormField label="Initial Password (min 8 chars)" required><input name="password" type="password" minLength={8} required value={form.password} onChange={hc} className="input" placeholder="Min 8 characters"/></FormField>}
+          <FormField label="Login ID (optional)"><input name="loginId" value={form.loginId} onChange={hc} className="input" placeholder="e.g. TCH-2026-01"/></FormField>
+          {!editing&&<FormField label="Initial Password" required><input name="password" type="password" value={form.password} onChange={hc} className="input" placeholder="Minimum 8 characters" minLength={8} required/></FormField>}
           <FormField label="Employee ID" required><input name="employeeId" value={form.employeeId} onChange={hc} className="input" placeholder="EMP001"/></FormField>
           <FormField label="Department" required><select name="department" value={form.department} onChange={hc} className="input"><option value="">Select</option>{DEPTS.map(d=><option key={d}>{d}</option>)}</select></FormField>
+          <FormField label="Subjects (comma-separated)"><input name="subjects" value={form.subjects} onChange={hc} className="input" placeholder="Mathematics, Physics"/></FormField>
           <FormField label="Qualification"><input name="qualification" value={form.qualification} onChange={hc} className="input" placeholder="MSc Mathematics"/></FormField>
           <FormField label="Phone"><input name="phone" value={form.phone} onChange={hc} className="input"/></FormField>
           <FormField label="Salary (₹)"><input name="salary" type="number" value={form.salary} onChange={hc} className="input" placeholder="45000"/></FormField>

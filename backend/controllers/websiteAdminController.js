@@ -511,18 +511,37 @@ exports.deleteDownload = async (req, res, next) => {
 exports.getCalendar = async (req, res, next) => {
   try {
     const entries = await SchoolCalendar.find().sort('date');
-    res.json({ success: true, data: entries });
+    res.json({ success: true, types: SchoolCalendar.TYPES, data: entries });
   } catch (err) { next(err); }
 };
 
 exports.createCalendarItem = async (req, res, next) => {
   try {
-    const { title, date, endDate, type, description, isPublished } = req.body || {};
+    const { title, date, endDate, type, audience, description, isPublished } = req.body || {};
     if (!title || !date) return res.status(400).json({ success: false, message: 'Title and date required' });
     const item = await SchoolCalendar.create({
-      title, date, endDate: endDate || undefined, type: type || 'Academic', description, isPublished: isPublished !== false,
+      title,
+      date,
+      endDate: endDate || undefined,
+      type: type || 'Academic',
+      audience: audience || 'all',
+      description,
+      isPublished: isPublished !== false,
     });
     res.status(201).json({ success: true, data: item });
+  } catch (err) { next(err); }
+};
+
+exports.updateCalendarItem = async (req, res, next) => {
+  try {
+    const { title, date, endDate, type, audience, description, isPublished } = req.body || {};
+    const item = await SchoolCalendar.findByIdAndUpdate(
+      req.params.id,
+      { title, date, endDate: endDate || undefined, type, audience, description, isPublished },
+      { new: true, runValidators: true }
+    );
+    if (!item) return res.status(404).json({ success: false, message: 'Calendar item not found' });
+    res.json({ success: true, data: item });
   } catch (err) { next(err); }
 };
 

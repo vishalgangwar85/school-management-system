@@ -67,7 +67,7 @@ router.route('/downloads').get(ctrl.getDownloads).post(ctrl.createDownload);
 router.route('/downloads/:id').put(ctrl.updateDownload).delete(ctrl.deleteDownload);
 
 router.route('/calendar').get(ctrl.getCalendar).post(ctrl.createCalendarItem);
-router.delete('/calendar/:id', ctrl.deleteCalendarItem);
+router.route('/calendar/:id').put(ctrl.updateCalendarItem).delete(ctrl.deleteCalendarItem);
 
 router.get('/admissions', ctrl.getAdmissions);
 router.route('/admissions/:id').patch(ctrl.updateAdmission).delete(ctrl.deleteAdmission);

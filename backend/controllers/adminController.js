@@ -131,7 +131,6 @@ exports.createStudent = async (req, res, next) => {
     const {
       name, email, password, loginId, rollNumber, grade, section,
       classId, phone, dateOfBirth, gender, address, parentName, parentPhone, parentEmail,
-      mustChangePassword,
     } = req.body || {};
 
     if (!name || !email || !rollNumber || !grade || !section) {
@@ -149,26 +148,30 @@ exports.createStudent = async (req, res, next) => {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedRoll  = String(rollNumber).trim().toUpperCase();
-    const normalizedLoginId = loginId ? String(loginId).trim().toUpperCase() : normalizedRoll;
+    const normalizedLogin = loginId && String(loginId).trim() ? String(loginId).trim().toUpperCase() : normalizedRoll;
 
-    const [existingUser, existingStudent] = await Promise.all([
-      User.findOne({ $or: [{ email: normalizedEmail }, { loginId: normalizedLoginId }] }),
+    const [existingUser, existingStudent, existingLogin] = await Promise.all([
+      User.findOne({ email: normalizedEmail }),
       Student.findOne({ rollNumber: normalizedRoll }),
+      User.findOne({ loginId: normalizedLogin }),
     ]);
     if (existingUser) {
-      return res.status(400).json({ success: false, message: 'email or loginId already exists' });
+      return res.status(400).json({ success: false, message: 'email already exists' });
     }
     if (existingStudent) {
       return res.status(400).json({ success: false, message: 'rollNumber already exists' });
+    }
+    if (existingLogin) {
+      return res.status(400).json({ success: false, message: 'loginId already exists' });
     }
 
     createdUser = await User.create({
       name: String(name).trim(),
       email: normalizedEmail,
-      loginId: normalizedLoginId,
+      loginId: normalizedLogin,
       password,
       role: 'student',
-      mustChangePassword: mustChangePassword !== false,
+      mustChangePassword: true,
     });
 
     const studentPayload = {
@@ -330,8 +333,8 @@ exports.createTeacher = async (req, res, next) => {
   let createdUser = null;
   try {
     const {
-      name, email, password, loginId, employeeId, department,
-      qualification, phone, address, salary, assignedClasses, mustChangePassword,
+      name, email, password, loginId, employeeId, department, subjects,
+      qualification, phone, address, salary, assignedClasses,
     } = req.body || {};
 
     if (!name || !email || !employeeId || !department) {
@@ -349,32 +352,41 @@ exports.createTeacher = async (req, res, next) => {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedEmpId = String(employeeId).trim().toUpperCase();
-    const normalizedLoginId = loginId ? String(loginId).trim().toUpperCase() : normalizedEmpId;
+    const normalizedLogin = loginId && String(loginId).trim() ? String(loginId).trim().toUpperCase() : normalizedEmpId;
 
-    const [existingUser, existingTeacher] = await Promise.all([
-      User.findOne({ $or: [{ email: normalizedEmail }, { loginId: normalizedLoginId }] }),
+    const [existingUser, existingTeacher, existingLogin] = await Promise.all([
+      User.findOne({ email: normalizedEmail }),
       Teacher.findOne({ employeeId: normalizedEmpId }),
+      User.findOne({ loginId: normalizedLogin }),
     ]);
     if (existingUser) {
-      return res.status(400).json({ success: false, message: 'email or loginId already exists' });
+      return res.status(400).json({ success: false, message: 'email already exists' });
     }
     if (existingTeacher) {
       return res.status(400).json({ success: false, message: 'employeeId already exists' });
+    }
+    if (existingLogin) {
+      return res.status(400).json({ success: false, message: 'loginId already exists' });
     }
 
     createdUser = await User.create({
       name: String(name).trim(),
       email: normalizedEmail,
-      loginId: normalizedLoginId,
+      loginId: normalizedLogin,
       password,
       role: 'teacher',
-      mustChangePassword: mustChangePassword !== false,
+      mustChangePassword: true,
     });
 
     const teacher = await Teacher.create({
       user: createdUser._id,
       employeeId: normalizedEmpId,
       department: String(department).trim(),
+      subjects: Array.isArray(subjects)
+        ? subjects.map((s) => String(s).trim()).filter(Boolean)
+        : typeof subjects === 'string'
+        ? subjects.split(',').map((s) => s.trim()).filter(Boolean)
+        : [],
       qualification,
       phone,
       address,
@@ -472,6 +484,7 @@ exports.getClasses = async (req, res, next) => {
   try {
     const classes = await Class.find()
       .populate({ path: 'teacher', populate: { path: 'user', select: 'name email' } })
+      .populate({ path: 'classTeacher', populate: { path: 'user', select: 'name email' } })
       .sort('grade section');
     res.json({ success: true, data: classes });
   } catch (err) {
@@ -481,7 +494,7 @@ exports.getClasses = async (req, res, next) => {
 
 exports.createClass = async (req, res, next) => {
   try {
-    const { name, grade, section, subject, teacher, room, isActive } = req.body || {};
+    const { name, grade, section, subject, teacher, classTeacher, academicSession, room, isActive } = req.body || {};
     if (!name || !grade || !section) {
       return res.status(400).json({ success: false, message: 'Name, grade, and section are required' });
     }
@@ -491,21 +504,23 @@ exports.createClass = async (req, res, next) => {
       grade: String(grade).trim(),
       section: String(section).trim().toUpperCase(),
       subject,
+      academicSession: academicSession ? String(academicSession).trim() : '',
       room,
     };
     if (typeof isActive === 'boolean') payload.isActive = isActive;
     if (teacher && String(teacher).trim()) payload.teacher = teacher;
+    if (classTeacher && String(classTeacher).trim()) payload.classTeacher = classTeacher;
 
     const cls = await Class.create(payload);
 
-    if (cls.teacher) {
-      await Teacher.findByIdAndUpdate(cls.teacher, { $addToSet: { assignedClasses: cls._id } });
+    const teacherIds = [...new Set([cls.teacher, cls.classTeacher].filter(Boolean).map(String))];
+    for (const tid of teacherIds) {
+      await Teacher.findByIdAndUpdate(tid, { $addToSet: { assignedClasses: cls._id } });
     }
 
-    const populated = await Class.findById(cls._id).populate({
-      path: 'teacher',
-      populate: { path: 'user', select: 'name email' },
-    });
+    const populated = await Class.findById(cls._id)
+      .populate({ path: 'teacher', populate: { path: 'user', select: 'name email' } })
+      .populate({ path: 'classTeacher', populate: { path: 'user', select: 'name email' } });
 
     res.status(201).json({ success: true, data: populated });
   } catch (err) {
@@ -518,7 +533,7 @@ exports.updateClass = async (req, res, next) => {
     const existing = await Class.findById(req.params.id);
     if (!existing) return res.status(404).json({ success: false, message: 'Class not found' });
 
-    const { name, grade, section, subject, teacher, room, isActive } = req.body || {};
+    const { name, grade, section, subject, teacher, classTeacher, academicSession, room, isActive } = req.body || {};
     const updateSet = {};
     const updateUnset = {};
 
@@ -526,6 +541,7 @@ exports.updateClass = async (req, res, next) => {
     if (grade !== undefined) updateSet.grade = String(grade).trim();
     if (section !== undefined) updateSet.section = String(section).trim().toUpperCase();
     if (subject !== undefined) updateSet.subject = subject;
+    if (academicSession !== undefined) updateSet.academicSession = String(academicSession || '').trim();
     if (room !== undefined) updateSet.room = room;
     if (typeof isActive === 'boolean') updateSet.isActive = isActive;
 
@@ -540,6 +556,17 @@ exports.updateClass = async (req, res, next) => {
       }
     }
 
+    let nextClassTeacherId = existing.classTeacher ? existing.classTeacher.toString() : null;
+    if (classTeacher !== undefined) {
+      if (classTeacher && String(classTeacher).trim()) {
+        updateSet.classTeacher = classTeacher;
+        nextClassTeacherId = String(classTeacher);
+      } else {
+        updateUnset.classTeacher = 1;
+        nextClassTeacherId = null;
+      }
+    }
+
     const updateDoc = {};
     if (Object.keys(updateSet).length > 0) updateDoc.$set = updateSet;
     if (Object.keys(updateUnset).length > 0) updateDoc.$unset = updateUnset;
@@ -547,18 +574,26 @@ exports.updateClass = async (req, res, next) => {
     const cls = await Class.findByIdAndUpdate(req.params.id, updateDoc, {
       new: true,
       runValidators: true,
-    }).populate({
-      path: 'teacher',
-      populate: { path: 'user', select: 'name email' },
-    });
+    })
+      .populate({ path: 'teacher', populate: { path: 'user', select: 'name email' } })
+      .populate({ path: 'classTeacher', populate: { path: 'user', select: 'name email' } });
 
     const prevTeacherId = existing.teacher ? existing.teacher.toString() : null;
     if (prevTeacherId !== nextTeacherId) {
-      if (prevTeacherId) {
+      if (prevTeacherId && prevTeacherId !== nextClassTeacherId) {
         await Teacher.findByIdAndUpdate(prevTeacherId, { $pull: { assignedClasses: cls._id } });
       }
       if (nextTeacherId) {
         await Teacher.findByIdAndUpdate(nextTeacherId, { $addToSet: { assignedClasses: cls._id } });
+      }
+    }
+    const prevClassTeacherId = existing.classTeacher ? existing.classTeacher.toString() : null;
+    if (prevClassTeacherId !== nextClassTeacherId) {
+      if (prevClassTeacherId && prevClassTeacherId !== nextTeacherId) {
+        await Teacher.findByIdAndUpdate(prevClassTeacherId, { $pull: { assignedClasses: cls._id } });
+      }
+      if (nextClassTeacherId) {
+        await Teacher.findByIdAndUpdate(nextClassTeacherId, { $addToSet: { assignedClasses: cls._id } });
       }
     }
 
@@ -631,7 +666,7 @@ exports.getFees = async (req, res, next) => {
 
 exports.createFee = async (req, res, next) => {
   try {
-    const { student, amount, type, status, dueDate, paidDate, month, year, transactionId, remarks } = req.body || {};
+    const { student, amount, type, status, dueDate, paidDate, month, year, paymentMethod, transactionId, remarks } = req.body || {};
     if (!student || amount === undefined || amount === '' || !dueDate) {
       return res.status(400).json({ success: false, message: 'Student, amount, and dueDate are required' });
     }
@@ -649,6 +684,7 @@ exports.createFee = async (req, res, next) => {
       dueDate,
       month,
       year: year ? Number(year) : new Date(dueDate).getUTCFullYear(),
+      paymentMethod: paymentMethod || 'cash',
       transactionId,
       remarks,
       collectedBy: req.user._id,
@@ -671,43 +707,43 @@ exports.createFee = async (req, res, next) => {
 
 exports.updateFee = async (req, res, next) => {
   try {
-    const { student, amount, type, status, dueDate, paidDate, month, year, transactionId, remarks } = req.body || {};
-    const updates = {};
+    const { student, amount, type, status, dueDate, paidDate, month, year, paymentMethod, transactionId, remarks } = req.body || {};
+    const existing = await Fee.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Fee not found' });
 
-    if (student !== undefined) updates.student = student;
+    if (student !== undefined) existing.student = student;
     if (amount !== undefined && amount !== '') {
       const numericAmount = Number(amount);
       if (Number.isNaN(numericAmount) || numericAmount < 0) {
         return res.status(400).json({ success: false, message: 'Amount must be a non-negative number' });
       }
-      updates.amount = numericAmount;
+      existing.amount = numericAmount;
     }
-    if (type !== undefined) updates.type = type;
-    if (dueDate !== undefined) updates.dueDate = dueDate;
-    if (month !== undefined) updates.month = month;
-    if (year !== undefined) updates.year = Number(year);
-    if (transactionId !== undefined) updates.transactionId = transactionId;
-    if (remarks !== undefined) updates.remarks = remarks;
+    if (type !== undefined) existing.type = type;
+    if (dueDate !== undefined) existing.dueDate = dueDate;
+    if (month !== undefined) existing.month = month;
+    if (year !== undefined) existing.year = Number(year);
+    if (paymentMethod !== undefined) existing.paymentMethod = paymentMethod;
+    if (transactionId !== undefined) existing.transactionId = transactionId;
+    if (remarks !== undefined) existing.remarks = remarks;
 
     if (status !== undefined) {
-      updates.status = status;
+      existing.status = status;
       if (status === 'paid') {
-        updates.paidDate = paidDate || new Date();
-        updates.receiptNumber = `RCPT-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        existing.paidDate = paidDate || existing.paidDate || new Date();
+        if (!existing.collectedBy) existing.collectedBy = req.user._id;
       } else {
-        updates.paidDate = null;
+        existing.paidDate = null;
       }
     }
 
-    const fee = await Fee.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true,
-    }).populate({
+    await existing.save();
+
+    const fee = await Fee.findById(existing._id).populate({
       path: 'student',
       populate: { path: 'user', select: 'name email' },
     });
 
-    if (!fee) return res.status(404).json({ success: false, message: 'Fee not found' });
     res.json({ success: true, data: fee });
   } catch (err) {
     next(err);

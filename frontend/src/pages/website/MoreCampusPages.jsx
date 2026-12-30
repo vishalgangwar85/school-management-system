@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiDownload, FiAward, FiBriefcase, FiMapPin, FiPhone, FiMail, FiSend } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import SiteLayout from '../../components/website/SiteLayout';
-import InteractiveCalendarView from '../../components/shared/InteractiveCalendarView';
+import InteractiveCalendar from '../../components/shared/InteractiveCalendar';
 import { useWebsite } from '../../context/WebsiteContext';
 import api from '../../utils/api';
 import usePageMeta from '../../utils/usePageMeta';
@@ -145,17 +145,7 @@ export function CalendarPage() {
       </section>
       <section className="site-section">
         <div className="site-container">
-          {loading ? (
-            <div className="site-card" style={{ height: '180px', background: 'var(--slate-100)' }} />
-          ) : entries.length === 0 ? (
-            <div className="site-card"><div className="site-card-body" style={{ color: 'var(--slate-600)' }}>No calendar dates published yet. Add calendar dates from Admin Website Management.</div></div>
-          ) : (
-            <InteractiveCalendarView
-              entries={entries}
-              dark={false}
-              types={['Academic', 'Session Start', 'Session End', 'Examination', 'Unit Test', 'Half-Yearly Exam', 'Annual Exam', 'Holiday', 'National Holiday', 'Event', 'PTM', 'Admission', 'Result Declaration', 'Sports Day', 'Cultural Program', 'Activity']}
-            />
-          )}
+          <InteractiveCalendar entries={entries} variant="light" loading={loading} />
         </div>
       </section>
     </SiteLayout>

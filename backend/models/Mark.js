@@ -18,14 +18,14 @@ const MarkSchema = new mongoose.Schema({
   teacher:       { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher' },
   exam:          { type: mongoose.Schema.Types.ObjectId, ref: 'Exam' },
   subject:       { type: String, required: true, trim: true },
-  examType:      { type: String, enum: ['Unit Test', 'Half-Yearly', 'Mid Term', 'Final Term', 'Annual', 'Practical', 'Assignment', 'Quiz'], default: 'Unit Test' },
+  examType:      { type: String, enum: ['Unit Test', 'Half-Yearly', 'Annual', 'Mid Term', 'Final Term', 'Assignment', 'Quiz', 'Practical'], default: 'Unit Test' },
   maxMarks:      { type: Number, required: true, default: 100, min: 1 },
   obtainedMarks: { type: Number, required: true, min: 0 },
   grade:         String,
   remarks:       String,
   examDate:      { type: Date, default: Date.now },
-  term:          { type: String, enum: ['Term 1','Term 2','Term 3','Annual'], default: 'Term 1' },
-  academicYear:  { type: String, default: () => { const y = new Date().getFullYear(); return `${y}-${y+1}`; } }
+  term:          { type: String, enum: ['Term 1', 'Term 2', 'Term 3', 'Annual'], default: 'Term 1' },
+  academicYear:  { type: String, default: () => { const y = new Date().getFullYear(); return `${y}-${y + 1}`; } },
 }, { timestamps: true });
 
 MarkSchema.pre('save', function(next) {

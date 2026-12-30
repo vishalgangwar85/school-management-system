@@ -1,13 +1,14 @@
-const Student        = require('../models/Student');
-const Attendance     = require('../models/Attendance');
-const Mark           = require('../models/Mark');
-const Fee            = require('../models/Fee');
+const Student    = require('../models/Student');
+const Attendance = require('../models/Attendance');
+const Mark       = require('../models/Mark');
+const Fee        = require('../models/Fee');
 const Assignment     = require('../models/Assignment');
 const Notice         = require('../models/Notice');
 const Timetable      = require('../models/Timetable');
 const Syllabus       = require('../models/Syllabus');
-const Exam           = require('../models/Exam');
 const SchoolCalendar = require('../models/SchoolCalendar');
+const Exam           = require('../models/Exam');
+const Download       = require('../models/Download');
 const LeaveRequest   = require('../models/LeaveRequest');
 
 exports.getDashboard = async (req, res, next) => {
@@ -178,103 +179,91 @@ exports.getMySyllabus = async (req, res, next) => {
   try {
     const student = await Student.findOne({ user: req.user._id });
     if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
-    if (!student.class) return res.json({ success: true, data: [] });
-
-    const items = await Syllabus.find({ class: student.class, isPublished: true })
+    const query = student.class
+      ? { isPublished: true, $or: [{ class: student.class }, { grade: student.grade }] }
+      : { isPublished: true, grade: student.grade };
+    const list = await Syllabus.find(query)
       .populate('class', 'name grade section')
       .populate({ path: 'teacher', populate: { path: 'user', select: 'name' } })
       .sort('subject');
-    res.json({ success: true, data: items });
-  } catch (err) {
-    next(err);
-  }
+    res.json({ success: true, data: list });
+  } catch (err) { next(err); }
+};
+
+exports.getMyCalendar = async (req, res, next) => {
+  try {
+    const entries = await SchoolCalendar.find({
+      isPublished: true,
+      audience: { $in: ['all', 'portal', 'students'] },
+    }).sort('date');
+    res.json({ success: true, data: entries });
+  } catch (err) { next(err); }
 };
 
 exports.getMyExams = async (req, res, next) => {
   try {
-    const student = await Student.findOne({ user: req.user._id })
-      .populate('user', 'name email loginId')
-      .populate('class', 'name grade section');
+    const student = await Student.findOne({ user: req.user._id });
     if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    if (!student.class) return res.json({ success: true, data: [] });
 
-    const [exams, marks] = await Promise.all([
-      Exam.find({ isPublished: true }).populate('schedules.class', 'name grade section').sort('-startDate'),
-      Mark.find({ student: student._id }).sort('-examDate'),
-    ]);
-
-    const classIdStr = student.class?._id ? String(student.class._id) : null;
-    const filteredExams = exams.map((ex) => {
-      const obj = ex.toObject();
-      if (classIdStr) {
-        obj.schedules = (obj.schedules || []).filter((s) => s.class && String(s.class._id || s.class) === classIdStr);
-      }
-      return obj;
-    });
-
-    const totalMax = marks.reduce((s, m) => s + (m.maxMarks || 0), 0);
-    const totalObt = marks.reduce((s, m) => s + (m.obtainedMarks || 0), 0);
-    const overallPct = totalMax > 0 ? +((totalObt / totalMax) * 100).toFixed(1) : 0;
-
-    res.json({
-      success: true,
-      data: {
-        student,
-        exams: filteredExams,
-        marks,
-        reportSummary: {
-          totalSubjects: marks.length,
-          totalObtained: totalObt,
-          totalMax,
-          overallPercentage: overallPct,
-        },
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
+    const exams = await Exam.find({ class: student.class }).populate('class', 'name grade section').sort('-startDate -createdAt');
+    res.json({ success: true, data: exams });
+  } catch (err) { next(err); }
 };
 
-exports.getCalendar = async (req, res, next) => {
+exports.getMyResults = async (req, res, next) => {
   try {
-    const entries = await SchoolCalendar.find({ isPublished: true }).sort('date');
-    res.json({ success: true, data: entries });
-  } catch (err) {
-    next(err);
-  }
+    const student = await Student.findOne({ user: req.user._id }).populate('user', 'name email loginId').populate('class', 'name grade section');
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+
+    const marks = await Mark.find({ student: student._id }).sort('-examDate');
+    const byTerm = marks.reduce((acc, m) => {
+      const key = `${m.term || 'Term 1'} (${m.examType || 'Assessment'})`;
+      if (!acc[key]) acc[key] = { label: key, subjects: [], totalObtained: 0, totalMax: 0 };
+      acc[key].subjects.push(m);
+      acc[key].totalObtained += m.obtainedMarks || 0;
+      acc[key].totalMax += m.maxMarks || 0;
+      return acc;
+    }, {});
+
+    const terms = Object.values(byTerm).map((t) => ({
+      ...t,
+      percentage: t.totalMax ? +((t.totalObtained / t.totalMax) * 100).toFixed(1) : 0,
+    }));
+
+    res.json({ success: true, data: { student, terms } });
+  } catch (err) { next(err); }
+};
+
+exports.getMyDownloads = async (req, res, next) => {
+  try {
+    const items = await Download.find({ isPublished: true }).sort('-createdAt');
+    res.json({ success: true, data: items });
+  } catch (err) { next(err); }
 };
 
 exports.getMyLeaves = async (req, res, next) => {
   try {
-    const leaves = await LeaveRequest.find({ applicant: req.user._id })
-      .populate('reviewedBy', 'name')
-      .sort('-createdAt');
+    const leaves = await LeaveRequest.find({ user: req.user._id }).sort('-createdAt');
     res.json({ success: true, data: leaves });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
-exports.applyLeave = async (req, res, next) => {
+exports.submitLeave = async (req, res, next) => {
   try {
-    const student = await Student.findOne({ user: req.user._id });
-    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
-    const { leaveType, fromDate, toDate, reason } = req.body || {};
-    if (!fromDate || !toDate || !reason) {
-      return res.status(400).json({ success: false, message: 'fromDate, toDate, and reason are required' });
+    const { leaveType, startDate, endDate, reason } = req.body || {};
+    if (!startDate || !endDate || !reason) {
+      return res.status(400).json({ success: false, message: 'startDate, endDate, and reason required' });
     }
     const leave = await LeaveRequest.create({
-      applicant: req.user._id,
+      user: req.user._id,
       role: 'student',
-      student: student._id,
-      class: student.class || undefined,
-      leaveType: leaveType || 'Sick',
-      fromDate,
-      toDate,
+      leaveType: leaveType || 'Personal',
+      startDate,
+      endDate,
       reason: String(reason).trim(),
     });
     res.status(201).json({ success: true, data: leave });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 

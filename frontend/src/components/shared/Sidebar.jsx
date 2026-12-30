@@ -4,17 +4,17 @@ import { useAuth } from '../../context/AuthContext';
 import {
   FiHome, FiUsers, FiUserCheck, FiBook, FiCalendar,
   FiDollarSign, FiBarChart2, FiLogOut, FiMenu, FiX, FiAward, FiSettings,
-  FiGlobe, FiClock, FiBookOpen, FiBell, FiUser, FiShield, FiLayers, FiFileText, FiSend
+  FiGlobe, FiClock, FiBookOpen, FiBell, FiUser, FiLayers, FiShield
 } from 'react-icons/fi';
 
 const NAV = {
   admin:   [
     { to:'/portal/admin/dashboard',  icon:FiHome,        label:'Dashboard'    },
-    { to:'/portal/admin/accounts',   icon:FiShield,      label:'Accounts & Staff' },
+    { to:'/portal/admin/accounts',   icon:FiShield,      label:'Accounts & IDs'},
+    { to:'/portal/admin/academics',  icon:FiLayers,      label:'Academics ERP'},
     { to:'/portal/admin/students',   icon:FiUsers,       label:'Students'     },
     { to:'/portal/admin/teachers',   icon:FiUserCheck,   label:'Teachers'     },
     { to:'/portal/admin/classes',    icon:FiBook,        label:'Classes'      },
-    { to:'/portal/admin/academics',  icon:FiLayers,      label:'Academic ERP' },
     { to:'/portal/admin/attendance', icon:FiCalendar,    label:'Attendance'   },
     { to:'/portal/admin/fees',       icon:FiDollarSign,  label:'Fees'         },
     { to:'/portal/admin/analytics',  icon:FiBarChart2,   label:'Analytics'    },
@@ -27,44 +27,39 @@ const NAV = {
     { to:'/portal/teacher/students',    icon:FiUsers,    label:'My Students'   },
     { to:'/portal/teacher/attendance',  icon:FiCalendar, label:'Attendance'    },
     { to:'/portal/teacher/marks',       icon:FiAward,    label:'Marks'         },
-    { to:'/portal/teacher/exams',       icon:FiFileText, label:'Examinations'  },
-    { to:'/portal/teacher/syllabus',    icon:FiLayers,   label:'Syllabus'      },
+    { to:'/portal/teacher/academics',   icon:FiLayers,   label:'Syllabus & Exams'},
     { to:'/portal/teacher/assignments', icon:FiBookOpen, label:'Assignments'   },
-    { to:'/portal/teacher/timetable',   icon:FiClock,    label:'Timetable'     },
-    { to:'/portal/teacher/calendar',    icon:FiCalendar, label:'Academic Calendar' },
-    { to:'/portal/teacher/leaves',      icon:FiSend,     label:'Leave Requests'},
+    { to:'/portal/teacher/calendar',    icon:FiClock,    label:'Calendar & Leaves'},
     { to:'/portal/teacher/notices',     icon:FiBell,     label:'Notices'       },
     { to:'/portal/teacher/profile',     icon:FiUser,     label:'Profile'       },
     { to:'/',                           icon:FiGlobe,    label:'Public Website'},
   ],
   staff: [
     { to:'/portal/staff/dashboard',     icon:FiHome,     label:'Dashboard'     },
+    { to:'/portal/staff/modules',       icon:FiLayers,   label:'Assigned Modules'},
+    { to:'/portal/staff/calendar',      icon:FiCalendar, label:'Calendar & Leaves'},
     { to:'/portal/staff/notices',       icon:FiBell,     label:'Notices'       },
-    { to:'/portal/staff/calendar',      icon:FiCalendar, label:'Academic Calendar' },
-    { to:'/portal/staff/leaves',        icon:FiSend,     label:'My Leaves'     },
     { to:'/portal/staff/profile',       icon:FiUser,     label:'Profile'       },
     { to:'/',                           icon:FiGlobe,    label:'Public Website'},
   ],
   student: [
     { to:'/portal/student/dashboard',   icon:FiHome,       label:'Dashboard'     },
     { to:'/portal/student/attendance',  icon:FiCalendar,   label:'Attendance'    },
-    { to:'/portal/student/marks',       icon:FiAward,      label:'My Marks'      },
-    { to:'/portal/student/exams',       icon:FiFileText,   label:'Exams & Results'},
-    { to:'/portal/student/syllabus',    icon:FiLayers,     label:'Syllabus & Notes'},
-    { to:'/portal/student/fees',        icon:FiDollarSign, label:'Fees'          },
+    { to:'/portal/student/marks',       icon:FiAward,      label:'Marks & Results'},
+    { to:'/portal/student/fees',        icon:FiDollarSign, label:'Fees & Receipts'},
+    { to:'/portal/student/academics',   icon:FiLayers,     label:'Syllabus & Study'},
     { to:'/portal/student/assignments', icon:FiBookOpen,   label:'Assignments'   },
+    { to:'/portal/student/calendar',    icon:FiClock,      label:'Calendar & Leaves'},
     { to:'/portal/student/notices',     icon:FiBell,       label:'Notices'       },
-    { to:'/portal/student/calendar',    icon:FiCalendar,   label:'Academic Calendar' },
-    { to:'/portal/student/timetable',   icon:FiClock,      label:'Timetable'     },
-    { to:'/portal/student/leaves',      icon:FiSend,       label:'Leave Requests'},
+    { to:'/portal/student/timetable',   icon:FiBook,       label:'Timetable'     },
     { to:'/portal/student/profile',     icon:FiSettings,   label:'Profile'       },
     { to:'/',                           icon:FiGlobe,      label:'Public Website'},
   ],
 };
 
 const AVATAR_CLASSES = { admin:'avatar-cyan', teacher:'avatar-purple', staff:'avatar-green', student:'avatar-pink' };
-const BADGE_CLASSES  = { admin:'badge-cyan',  teacher:'badge-purple',  staff:'badge-green',  student:'badge-pink'  };
-const ROLE_LABELS    = { admin:'Administrator', teacher:'Educator', staff:'Staff / Faculty', student:'Learner' };
+const BADGE_CLASSES  = { admin:'badge-cyan',  teacher:'badge-purple',  student:'badge-pink'  };
+const ROLE_LABELS    = { admin:'Administrator', teacher:'Educator', student:'Learner' };
 
 function SidebarContent({ user, links, initials, avatarCls, badgeCls, onNavClick, onLogout }) {
   return (

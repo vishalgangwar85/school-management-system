@@ -37,9 +37,19 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('sms_token', data.token);
     setUser(data.user);
     await fetchMe();
-    toast.success(`Welcome back, ${data.user.name.split(' ')[0]}! 🎓`);
+    if (data.user?.mustChangePassword) {
+      toast('Please update your temporary password in Profile.', { icon: '🔐' });
+    } else {
+      toast.success(`Welcome back, ${data.user.name.split(' ')[0]}!`);
+    }
     return data.user;
   };
+
+  const applySession = useCallback(async (token, userData) => {
+    localStorage.setItem('sms_token', token);
+    setUser(userData);
+    await fetchMe();
+  }, [fetchMe]);
 
   const logout = useCallback(() => {
     localStorage.removeItem('sms_token');
@@ -48,11 +58,11 @@ export const AuthProvider = ({ children }) => {
     toast.success('Logged out successfully');
   }, []);
 
-  const updateUser = useCallback((u) => setUser(p => ({ ...p, ...u })), []);
+  const updateUser = useCallback((u) => setUser((p) => ({ ...p, ...u })), []);
 
   return (
     <AuthContext.Provider value={{
-      user, profile, loading, login, logout, updateUser, fetchMe,
+      user, profile, loading, login, logout, updateUser, applySession,
       isAdmin:   user?.role === 'admin',
       isTeacher: user?.role === 'teacher',
       isStaff:   user?.role === 'staff',

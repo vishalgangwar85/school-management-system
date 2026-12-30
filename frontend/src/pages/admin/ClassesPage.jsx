@@ -4,25 +4,31 @@ import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Modal, ConfirmDialog, Skeleton, EmptyState, FormField } from '../../components/shared/UI';
 
+const GRADES = ['Pre-Primary','Nursery','KG','1','2','3','4','5','6','7','8','9','10','11','12'];
+
 export default function ClassesPage() {
   const [classes,setClasses]=useState([]); const [loading,setLoading]=useState(true);
-  const [teachers,setTeachers]=useState([]);
+  const [teachers,setTeachers]=useState([]); const [sessions,setSessions]=useState([]);
   const [modal,setModal]=useState(false); const [editing,setEditing]=useState(null);
-  const [form,setForm]=useState({name:'',grade:'',section:'',subject:'',room:'',teacher:''}); const [saving,setSaving]=useState(false);
+  const [form,setForm]=useState({name:'',grade:'',section:'',subject:'',room:'',teacher:'',classTeacher:'',academicSession:''}); const [saving,setSaving]=useState(false);
   const [delDlg,setDelDlg]=useState({open:false,id:null});
 
   const fetch = useCallback(async()=>{
     setLoading(true);
     try{
-      const [cr,tr]=await Promise.all([api.get('/admin/classes'),api.get('/admin/teachers',{params:{limit:100}})]);
-      setClasses(cr.data.data); setTeachers(tr.data.data);
+      const [cr,tr,sr]=await Promise.all([
+        api.get('/admin/classes'),
+        api.get('/admin/teachers',{params:{limit:100}}),
+        api.get('/admin/academic/sessions').catch(()=>({data:{data:[]}})),
+      ]);
+      setClasses(cr.data.data); setTeachers(tr.data.data); setSessions(sr.data.data||[]);
     }catch{ toast.error('Failed to load'); } finally{ setLoading(false); }
   },[]);
 
   useEffect(()=>{fetch();},[fetch]);
 
-  const openAdd  = ()=>{ setEditing(null); setForm({name:'',grade:'',section:'',subject:'',room:'',teacher:''}); setModal(true); };
-  const openEdit = c =>{ setEditing(c._id); setForm({name:c.name,grade:c.grade,section:c.section,subject:c.subject||'',room:c.room||'',teacher:c.teacher?._id||''}); setModal(true); };
+  const openAdd  = ()=>{ const cur=sessions.find(s=>s.isCurrent); setEditing(null); setForm({name:'',grade:'',section:'',subject:'',room:'',teacher:'',classTeacher:'',academicSession:cur?._id||''}); setModal(true); };
+  const openEdit = c =>{ setEditing(c._id); setForm({name:c.name,grade:c.grade,section:c.section,subject:c.subject||'',room:c.room||'',teacher:c.teacher?._id||'',classTeacher:c.classTeacher?._id||'',academicSession:c.academicSession?._id||c.academicSession||''}); setModal(true); };
   const hc = e=>setForm(p=>({...p,[e.target.name]:e.target.value}));
 
   const handleSubmit = async e=>{ e.preventDefault(); if(!form.name||!form.grade||!form.section){toast.error('Name, grade & section required');return;} setSaving(true);
@@ -54,7 +60,9 @@ export default function ClassesPage() {
                 <span className="badge badge-pink">Grade {c.grade}-{c.section}</span>
                 {c.room&&<span style={{fontSize:'0.7rem',color:'#64748b',fontFamily:"'JetBrains Mono',monospace"}}>Room {c.room}</span>}
               </div>
-              {c.teacher&&<p style={{fontSize:'0.75rem',color:'#64748b',marginTop:'0.625rem',paddingTop:'0.625rem',borderTop:'1px solid rgba(255,255,255,0.04)'}}>👤 {c.teacher?.user?.name||'Unassigned'}</p>}
+              {c.teacher&&<p style={{fontSize:'0.75rem',color:'#64748b',marginTop:'0.625rem',paddingTop:'0.625rem',borderTop:'1px solid rgba(255,255,255,0.04)'}}>Subject Teacher: {c.teacher?.user?.name||'Unassigned'}</p>}
+              {c.classTeacher&&<p style={{fontSize:'0.75rem',color:'#38bdf8',marginTop:'0.25rem'}}>Class Teacher: {c.classTeacher?.user?.name||'Unassigned'}</p>}
+              {c.academicSession?.name&&<p style={{fontSize:'0.72rem',color:'#94a3b8',marginTop:'0.2rem'}}>Session: {c.academicSession.name}</p>}
             </div>
           ))}
           {classes.length===0&&<EmptyState icon="🏫" title="No classes yet" action={<button className="btn btn-primary" onClick={openAdd}>Create Class</button>}/>}
@@ -65,12 +73,16 @@ export default function ClassesPage() {
         <form onSubmit={handleSubmit}>
           <FormField label="Class Name" required><input name="name" value={form.name} onChange={hc} className="input" placeholder="Class 10-A"/></FormField>
           <div className="form-grid">
-            <FormField label="Grade" required><select name="grade" value={form.grade} onChange={hc} className="input"><option value="">Select</option>{['9','10','11','12'].map(g=><option key={g}>{g}</option>)}</select></FormField>
+            <FormField label="Grade" required><select name="grade" value={form.grade} onChange={hc} className="input"><option value="">Select</option>{GRADES.map(g=><option key={g}>{g}</option>)}</select></FormField>
             <FormField label="Section" required><select name="section" value={form.section} onChange={hc} className="input"><option value="">Select</option>{['A','B','C','D'].map(s=><option key={s}>{s}</option>)}</select></FormField>
           </div>
           <FormField label="Subject"><input name="subject" value={form.subject} onChange={hc} className="input" placeholder="Mathematics"/></FormField>
           <FormField label="Room"><input name="room" value={form.room} onChange={hc} className="input" placeholder="101"/></FormField>
-          <FormField label="Assign Teacher"><select name="teacher" value={form.teacher} onChange={hc} className="input"><option value="">Select teacher</option>{teachers.map(t=><option key={t._id} value={t._id}>{t.user?.name} — {t.department}</option>)}</select></FormField>
+          <div className="form-grid">
+            <FormField label="Subject Teacher"><select name="teacher" value={form.teacher} onChange={hc} className="input"><option value="">Select teacher</option>{teachers.map(t=><option key={t._id} value={t._id}>{t.user?.name} — {t.department}</option>)}</select></FormField>
+            <FormField label="Class Teacher"><select name="classTeacher" value={form.classTeacher} onChange={hc} className="input"><option value="">Select class teacher</option>{teachers.map(t=><option key={t._id} value={t._id}>{t.user?.name} — {t.department}</option>)}</select></FormField>
+          </div>
+          {sessions.length>0&&<FormField label="Academic Session"><select name="academicSession" value={form.academicSession} onChange={hc} className="input"><option value="">Default / Unassigned</option>{sessions.map(s=><option key={s._id} value={s._id}>{s.name}{s.isCurrent?' (Current)':''}</option>)}</select></FormField>}
           <div className="flex gap-3" style={{marginTop:'1rem'}}><button type="button" onClick={()=>setModal(false)} className="btn btn-ghost flex-1">Cancel</button><button type="submit" disabled={saving} className="btn btn-primary flex-1">{saving?<div className="spinner spinner-sm"/>:'Save'}</button></div>
         </form>
       </Modal>

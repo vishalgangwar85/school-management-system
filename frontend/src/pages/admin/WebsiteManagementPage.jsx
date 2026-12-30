@@ -34,7 +34,18 @@ const ACTIVITY_CATEGORIES = [
 
 const NOTICE_CATEGORIES = ['School Notice', 'Examination', 'Holiday', 'Event', 'Admission', 'Circular'];
 const DOWNLOAD_CATEGORIES = ['Admission Form', 'Circular', 'Syllabus', 'Calendar', 'Prospectus', 'Holiday List', 'Guidelines', 'Other'];
-const CALENDAR_TYPES = ['Academic', 'Session Start', 'Session End', 'Examination', 'Unit Test', 'Half-Yearly Exam', 'Annual Exam', 'Holiday', 'National Holiday', 'Event', 'PTM', 'Admission', 'Result Declaration', 'Sports Day', 'Cultural Program', 'Activity'];
+const CALENDAR_TYPES = [
+  'School Opening', 'School Closing', 'Holiday', 'National Holiday', 'School Event',
+  'Examination', 'Unit Test', 'Half-Yearly Exam', 'Annual Exam', 'PTM',
+  'Admission Date', 'Result Declaration', 'Sports Day', 'Cultural Program', 'Activity', 'Academic',
+];
+const CALENDAR_AUDIENCES = [
+  { value: 'all', label: 'Public & Portals' },
+  { value: 'portal', label: 'Internal Portals Only' },
+  { value: 'students', label: 'Students Only' },
+  { value: 'teachers', label: 'Teachers Only' },
+  { value: 'staff', label: 'Faculty & Staff Only' },
+];
 
 export default function WebsiteManagementPage() {
   const [activeTab, setActiveTab] = useState('schoolInfo');
@@ -117,7 +128,7 @@ export default function WebsiteManagementPage() {
       gallery: { album: '', title: '', mediaType: 'image', category: 'Campus Life', url: '/images/sports-campus.jpg', thumbnailUrl: '', caption: '', eventDate: formatDateInput(new Date()), order: 0, isPublished: true },
       notice: { title: '', content: '', category: 'School Notice', audience: 'all', publishDate: formatDateInput(new Date()), expiryDate: '', attachmentUrl: '', attachmentName: '', isPinned: false, isPublished: true },
       download: { title: '', category: 'Circular', description: '', fileUrl: '', fileName: '', fileSize: '', academicYear: '', isPublished: true },
-      calendar: { title: '', date: formatDateInput(new Date()), endDate: '', type: 'Academic', description: '', isPublished: true },
+      calendar: { title: '', date: formatDateInput(new Date()), endDate: '', type: 'Academic', audience: 'all', description: '', isPublished: true },
     };
     setModal({ kind, mode: 'create', data: defaults[kind] });
   };
@@ -518,21 +529,23 @@ export default function WebsiteManagementPage() {
                 <div className="empty"><div className="empty-title">No calendar events added yet</div></div>
               ) : (
                 <div className="table-wrap">
-                  <table className="table">
-                    <thead><tr><th>Title</th><th>Date</th><th>Type</th><th>Actions</th></tr></thead>
-                    <tbody>
-                      {calendar.map((c) => (
-                        <tr key={c._id}>
-                          <td className="font-medium text-white">{c.title}</td>
-                          <td>{formatDisplayDate(c.date)}</td>
-                          <td><span className="badge badge-purple">{c.type}</span></td>
-                          <td>
-                            <button type="button" className="btn-icon btn-icon-red" onClick={() => handleDelete('calendar', c._id)}><FiTrash2 size={15} /></button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                    <table className="table">
+                      <thead><tr><th>Title</th><th>Date</th><th>Type</th><th>Audience</th><th>Actions</th></tr></thead>
+                      <tbody>
+                        {calendar.map((c) => (
+                          <tr key={c._id}>
+                            <td className="font-medium text-white">{c.title}</td>
+                            <td>{formatDisplayDate(c.date)}{c.endDate ? ` → ${formatDisplayDate(c.endDate)}` : ''}</td>
+                            <td><span className="badge badge-purple">{c.type}</span></td>
+                            <td className="capitalize">{c.audience || 'all'}</td>
+                            <td>
+                              <button type="button" className="btn-icon btn-icon-cyan" onClick={() => openEdit('calendar', c)}><FiEdit2 size={15} /></button>
+                              <button type="button" className="btn-icon btn-icon-red" onClick={() => handleDelete('calendar', c._id)}><FiTrash2 size={15} /></button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                 </div>
               )}
             </div>
@@ -733,10 +746,17 @@ export default function WebsiteManagementPage() {
                 <div className="field"><label className="field-label">Calendar Title *</label><input className="input" required value={modal.data.title} onChange={(e) => setModalField('title', e.target.value)} /></div>
                 <div className="form-grid">
                   <div className="field"><label className="field-label">Start Date *</label><input type="date" className="input" required value={modal.data.date} onChange={(e) => setModalField('date', e.target.value)} /></div>
+                  <div className="field"><label className="field-label">End Date (Optional)</label><input type="date" className="input" value={modal.data.endDate || ''} onChange={(e) => setModalField('endDate', e.target.value)} /></div>
                   <div className="field">
                     <label className="field-label">Entry Type</label>
                     <select className="input" value={modal.data.type} onChange={(e) => setModalField('type', e.target.value)}>
                       {CALENDAR_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label className="field-label">Audience</label>
+                    <select className="input" value={modal.data.audience || 'all'} onChange={(e) => setModalField('audience', e.target.value)}>
+                      {CALENDAR_AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
                     </select>
                   </div>
                 </div>

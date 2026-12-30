@@ -5,11 +5,13 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { WebsiteProvider } from './context/WebsiteContext';
 
-import LoginPage     from './pages/LoginPage';
-import AdminLayout   from './pages/admin/AdminLayout';
-import TeacherLayout from './pages/teacher/TeacherLayout';
-import StaffLayout   from './pages/staff/StaffLayout';
-import StudentLayout from './pages/student/StudentLayout';
+import LoginPage         from './pages/LoginPage';
+import SetupAdminPage    from './pages/SetupAdminPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import AdminLayout       from './pages/admin/AdminLayout';
+import TeacherLayout     from './pages/teacher/TeacherLayout';
+import StaffLayout       from './pages/staff/StaffLayout';
+import StudentLayout     from './pages/student/StudentLayout';
 
 import HomePage       from './pages/website/HomePage';
 import AboutPage      from './pages/website/AboutPage';
@@ -78,11 +80,13 @@ function AppRoutes() {
         <Route path="/contact"          element={<ContactPage />} />
 
         {/* Management Portal */}
-        <Route path="/portal/login"     element={<PublicRoute><LoginPage /></PublicRoute>} />
-        <Route path="/portal/admin/*"   element={<ProtectedRoute roles={['admin']}><AdminLayout /></ProtectedRoute>} />
-        <Route path="/portal/teacher/*" element={<ProtectedRoute roles={['teacher']}><TeacherLayout /></ProtectedRoute>} />
-        <Route path="/portal/staff/*"   element={<ProtectedRoute roles={['staff']}><StaffLayout /></ProtectedRoute>} />
-        <Route path="/portal/student/*" element={<ProtectedRoute roles={['student']}><StudentLayout /></ProtectedRoute>} />
+        <Route path="/portal/login"          element={<PublicRoute><LoginPage /></PublicRoute>} />
+        <Route path="/portal/setup"          element={<PublicRoute><SetupAdminPage /></PublicRoute>} />
+        <Route path="/portal/reset-password" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
+        <Route path="/portal/admin/*"        element={<ProtectedRoute roles={['admin']}><AdminLayout /></ProtectedRoute>} />
+        <Route path="/portal/teacher/*"      element={<ProtectedRoute roles={['teacher']}><TeacherLayout /></ProtectedRoute>} />
+        <Route path="/portal/staff/*"        element={<ProtectedRoute roles={['staff']}><StaffLayout /></ProtectedRoute>} />
+        <Route path="/portal/student/*"      element={<ProtectedRoute roles={['student']}><StudentLayout /></ProtectedRoute>} />
 
         {/* Backward-compatible Portal Redirects */}
         <Route path="/login"            element={<Navigate to="/portal/login" replace />} />

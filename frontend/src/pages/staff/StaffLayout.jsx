@@ -1,13 +1,8 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from '../../components/shared/Sidebar';
-import {
-  StaffDashboard,
-  StaffNotices,
-  StaffCalendar,
-  StaffLeaves,
-  StaffProfile,
-} from './StaffPortalPages';
+import StaffDashboard from './StaffDashboard';
+import StaffWorkspacePage from './StaffWorkspacePage';
 
 export default function StaffLayout() {
   return (
@@ -16,13 +11,13 @@ export default function StaffLayout() {
       <main className="main-content">
         <div className="page-wrapper">
           <Routes>
-            <Route index            element={<StaffDashboard />} />
+            <Route index element={<StaffDashboard />} />
             <Route path="dashboard" element={<StaffDashboard />} />
-            <Route path="notices"   element={<StaffNotices />} />
-            <Route path="calendar"  element={<StaffCalendar />} />
-            <Route path="leaves"    element={<StaffLeaves />} />
-            <Route path="profile"   element={<StaffProfile />} />
-            <Route path="*"         element={<Navigate to="/portal/staff/dashboard" replace />} />
+            <Route path="modules" element={<StaffWorkspacePage mode="modules" />} />
+            <Route path="calendar" element={<StaffWorkspacePage mode="calendar" />} />
+            <Route path="notices" element={<StaffWorkspacePage mode="notices" />} />
+            <Route path="profile" element={<StaffWorkspacePage mode="profile" />} />
+            <Route path="*" element={<Navigate to="/portal/staff/dashboard" replace />} />
           </Routes>
         </div>
       </main>

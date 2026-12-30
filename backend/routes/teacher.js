@@ -4,8 +4,8 @@ const { protect, authorize } = require('../middleware/auth');
 const {
   getDashboard, getMyStudents, markAttendance, getAttendance, uploadMarks, getClassMarks,
   getAssignments, createAssignment, deleteAssignment, getNotices,
-  getMyTimetable, getCalendar, getMySyllabus, updateSyllabusProgress, getExams,
-  getLeaves, applyLeave, reviewStudentLeave,
+  getSyllabus, updateChapterStatus, getExams, getTimetable, getCalendar,
+  getPerformance, getMyAttendance, getMyLeaves, submitLeave,
 } = require('../controllers/teacherController');
 
 router.use(protect, authorize('teacher', 'admin'));
@@ -19,12 +19,13 @@ router.get('/marks',         getClassMarks);
 router.route('/assignments').get(getAssignments).post(createAssignment);
 router.delete('/assignments/:id', deleteAssignment);
 router.get('/notices',       getNotices);
-router.get('/timetable',     getMyTimetable);
-router.get('/calendar',      getCalendar);
-router.get('/syllabus',      getMySyllabus);
-router.patch('/syllabus/:id/progress', updateSyllabusProgress);
+router.get('/syllabus',      getSyllabus);
+router.patch('/syllabus/:id/chapters/:chapterId', updateChapterStatus);
 router.get('/exams',         getExams);
-router.route('/leaves').get(getLeaves).post(applyLeave);
-router.patch('/leaves/:id',  reviewStudentLeave);
+router.get('/timetable',     getTimetable);
+router.get('/calendar',      getCalendar);
+router.get('/performance',   getPerformance);
+router.get('/my-attendance', getMyAttendance);
+router.route('/leaves').get(getMyLeaves).post(submitLeave);
 
 module.exports = router;

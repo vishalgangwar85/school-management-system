@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiDownload } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiRefreshCw } from 'react-icons/fi';
 import api from '../../utils/api';
-import { downloadAuthorizedCsv } from '../../utils/csv';
 import toast from 'react-hot-toast';
 import { PageHeader, SearchBar, Modal, ConfirmDialog, Skeleton, EmptyState, Pagination, StatusBadge, FormField } from '../../components/shared/UI';
 
-const EF = { name:'',email:'',password:'',rollNumber:'',grade:'',section:'',classId:'',phone:'',address:'',parentName:'',parentPhone:'',gender:'',feeStatus:'pending' };
+const GRADES = ['Pre-Primary','Nursery','KG','1','2','3','4','5','6','7','8','9','10','11','12'];
+const EF = { name:'',email:'',loginId:'',password:'',rollNumber:'',grade:'',section:'',classId:'',phone:'',address:'',parentName:'',parentPhone:'',gender:'',feeStatus:'pending' };
 
 export default function StudentsPage() {
   const [students,setStudents]=useState([]); const [loading,setLoading]=useState(true);
@@ -31,7 +31,7 @@ export default function StudentsPage() {
   const openAdd  = () => { setEditing(null); setForm(EF); setModal(true); };
   const openEdit = s => {
     setEditing(s._id);
-    setForm({ name:s.user?.name||'', email:s.user?.email||'', password:'', rollNumber:s.rollNumber||'', grade:s.grade||'', section:s.section||'', classId:s.class?._id||'', phone:s.phone||'', address:s.address||'', parentName:s.parentName||'', parentPhone:s.parentPhone||'', gender:s.gender||'', feeStatus:s.feeStatus||'pending' });
+    setForm({ name:s.user?.name||'', email:s.user?.email||'', loginId:s.user?.loginId||'', password:'', rollNumber:s.rollNumber||'', grade:s.grade||'', section:s.section||'', classId:s.class?._id||'', phone:s.phone||'', address:s.address||'', parentName:s.parentName||'', parentPhone:s.parentPhone||'', gender:s.gender||'', feeStatus:s.feeStatus||'pending' });
     setModal(true);
   };
 
@@ -43,7 +43,7 @@ export default function StudentsPage() {
     setSaving(true);
     try {
       if (editing) { await api.put(`/admin/students/${editing}`,form); toast.success('Student updated'); }
-      else { if(!form.password){toast.error('Password required');setSaving(false);return;} await api.post('/admin/students',form); toast.success('Student added'); }
+      else { if(!form.password||form.password.length<8){toast.error('Initial password must be at least 8 characters');setSaving(false);return;} await api.post('/admin/students',form); toast.success('Student added'); }
       setModal(false); fetchStudents();
     } catch(err){ toast.error(err.response?.data?.message||'Save failed'); } finally { setSaving(false); }
   };
@@ -61,13 +61,13 @@ export default function StudentsPage() {
   return (
     <div>
       <PageHeader title="Students" subtitle={`${total} enrolled`} badge={{text:'CRUD',color:'cyan'}}
-        actions={<div style={{display:'flex',gap:'0.5rem'}}><button className="btn btn-ghost" onClick={()=>downloadAuthorizedCsv('students')}><FiDownload size={14}/>Export CSV</button><button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Student</button></div>} />
+        actions={<button className="btn btn-primary" onClick={openAdd}><FiPlus size={14}/>Add Student</button>} />
 
       <div className="filter-row">
         <SearchBar value={search} onChange={setSearch} placeholder="Search name or roll..." />
         <select value={grade} onChange={e=>setGrade(e.target.value)} className="input" style={{width:'140px'}}>
           <option value="">All Grades</option>
-          {['9','10','11','12'].map(g=><option key={g} value={g}>Grade {g}</option>)}
+          {GRADES.map(g=><option key={g} value={g}>Grade {g}</option>)}
         </select>
         <button className="btn btn-ghost" onClick={fetchStudents}><FiRefreshCw size={14}/>Refresh</button>
       </div>
@@ -111,10 +111,11 @@ export default function StudentsPage() {
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <FormField label="Full Name" required><input name="name" value={form.name} onChange={hc} className="input" placeholder="John Doe"/></FormField>
-            <FormField label="Email" required><input name="email" type="email" value={form.email} onChange={hc} className="input" placeholder="john@school.com"/></FormField>
-            {!editing&&<FormField label="Initial Password (min 8 chars)" required><input name="password" type="password" minLength={8} required value={form.password} onChange={hc} className="input" placeholder="Min 8 characters"/></FormField>}
+            <FormField label="Email" required><input name="email" type="email" value={form.email} onChange={hc} className="input" placeholder="student@school.edu"/></FormField>
+            <FormField label="Login ID (optional)"><input name="loginId" value={form.loginId} onChange={hc} className="input" placeholder="e.g. STU-2026-01"/></FormField>
+            {!editing&&<FormField label="Initial Password" required><input name="password" type="password" value={form.password} onChange={hc} className="input" placeholder="Minimum 8 characters" minLength={8}/></FormField>}
             <FormField label="Roll Number" required><input name="rollNumber" value={form.rollNumber} onChange={hc} className="input" placeholder="STU001"/></FormField>
-            <FormField label="Grade" required><select name="grade" value={form.grade} onChange={hc} className="input"><option value="">Select</option>{['Nursery','LKG','UKG','1','2','3','4','5','6','7','8','9','10','11','12'].map(g=><option key={g}>{g}</option>)}</select></FormField>
+            <FormField label="Grade" required><select name="grade" value={form.grade} onChange={hc} className="input"><option value="">Select</option>{GRADES.map(g=><option key={g}>{g}</option>)}</select></FormField>
             <FormField label="Section" required><select name="section" value={form.section} onChange={hc} className="input"><option value="">Select</option>{['A','B','C','D'].map(s=><option key={s}>{s}</option>)}</select></FormField>
             <FormField label="Class"><select name="classId" value={form.classId} onChange={hc} className="input"><option value="">Assign class</option>{classes.map(c=><option key={c._id} value={c._id}>{c.name}</option>)}</select></FormField>
             <FormField label="Gender"><select name="gender" value={form.gender} onChange={hc} className="input"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></FormField>
