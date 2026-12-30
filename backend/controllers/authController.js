@@ -111,6 +111,13 @@ exports.login = async (req, res, next) => {
 
     const user = await User.findOne(query).select('+password +failedLoginAttempts +lockUntil');
     if (!user) {
+      const totalUsers = await User.countDocuments();
+      if (totalUsers === 0) {
+        return res.status(401).json({
+          success: false,
+          message: 'No user accounts exist yet. Complete First-Time Admin Setup at /portal/setup first.',
+        });
+      }
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 

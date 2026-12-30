@@ -66,6 +66,7 @@ export default function LoginPage({ portalRole = null }) {
   const [show, setShow]             = useState(false);
   const [loading, setLoading]       = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [authError, setAuthError]   = useState('');
 
   const { login } = useAuth();
   const navigate  = useNavigate();
@@ -76,6 +77,7 @@ export default function LoginPage({ portalRole = null }) {
     setIdentifier('');
     setPassword('');
     setShow(false);
+    setAuthError('');
   }, [portalRole]);
 
   useEffect(() => {
@@ -90,8 +92,11 @@ export default function LoginPage({ portalRole = null }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setAuthError('');
     if (!identifier.trim() || !password) {
-      toast.error('Please enter your Email / Login ID and password');
+      const msg = 'Please enter your Email / Login ID and password';
+      setAuthError(msg);
+      toast.error(msg);
       return;
     }
     setLoading(true);
@@ -99,7 +104,9 @@ export default function LoginPage({ portalRole = null }) {
       const user = await login(identifier.trim(), password, activePortal ? activePortal.role : null);
       navigate(`/portal/${user.role}/dashboard`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Login failed');
+      const msg = err.response?.data?.message || 'Login failed. Please check your credentials.';
+      setAuthError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -146,7 +153,7 @@ export default function LoginPage({ portalRole = null }) {
           </p>
         </div>
 
-        {needsSetup && (!activePortal || activePortal.role === 'admin') && (
+        {needsSetup && (
           <div style={{
             marginBottom: '1rem',
             padding: '0.9rem 1rem',
@@ -159,9 +166,11 @@ export default function LoginPage({ portalRole = null }) {
             flexWrap: 'wrap',
             gap: '0.75rem',
           }}>
-            <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
-              <strong style={{ color: '#00e5ff', display: 'block' }}>First-Time Setup Ready</strong>
-              No administrator account configured yet.
+            <div style={{ fontSize: '0.8rem', color: '#cbd5e1', flex: 1 }}>
+              <strong style={{ color: '#00e5ff', display: 'block' }}>First-Time Setup Required (0 Accounts Exist)</strong>
+              {!activePortal || activePortal.role === 'admin'
+                ? 'Create your initial School Admin account first, then create Teacher, Staff, and Student logins.'
+                : 'No accounts exist yet. Have your School Admin complete initial setup first so your account can be created.'}
             </div>
             <Link to="/portal/setup" className="btn btn-primary btn-sm">
               <FiShield size={13} /> Setup Admin
@@ -257,6 +266,21 @@ export default function LoginPage({ portalRole = null }) {
             <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
               {activePortal.subtitle}
             </p>
+
+            {authError && (
+              <div style={{
+                marginBottom: '1rem',
+                padding: '0.75rem 0.9rem',
+                borderRadius: '0.6rem',
+                background: 'rgba(248,113,113,0.1)',
+                border: '1px solid rgba(248,113,113,0.35)',
+                color: '#fca5a5',
+                fontSize: '0.8rem',
+                lineHeight: 1.45,
+              }}>
+                {authError}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit}>
               <div className="field">

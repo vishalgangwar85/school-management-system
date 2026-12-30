@@ -25,14 +25,27 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isLoginRequest = error.config?.url?.includes('/auth/login');
-    if (error.response?.status === 401 && !isLoginRequest) {
+    const reqUrl = error.config?.url || '';
+    const isPublicAuthCall =
+      reqUrl.includes('/auth/login') ||
+      /\/auth\/(admin|teacher|staff|student)\/login/.test(reqUrl) ||
+      reqUrl.includes('/auth/setup-admin') ||
+      reqUrl.includes('/auth/reset-password');
+    const path = window.location.pathname;
+    const onAuthScreen =
+      path === '/login' ||
+      path === '/portal/login' ||
+      path === '/portal/setup' ||
+      path === '/portal/reset-password' ||
+      /^\/portal\/(admin|teacher|staff|student)\/login$/.test(path);
+
+    if (error.response?.status === 401 && !isPublicAuthCall) {
       localStorage.removeItem('sms_token');
-      if (window.location.pathname !== '/portal/login' && window.location.pathname !== '/login') {
+      if (!onAuthScreen) {
         toast.error('Session expired. Please login again.');
         window.location.href = '/portal/login';
       }
-    } else if (error.response?.status === 403) {
+    } else if (error.response?.status === 403 && !isPublicAuthCall) {
       toast.error(error.response?.data?.message || 'Access denied');
     } else if (error.response?.status >= 500) {
       toast.error('Server error. Please try again.');
