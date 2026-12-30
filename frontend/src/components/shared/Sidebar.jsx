@@ -117,7 +117,11 @@ export default function Sidebar() {
   const avatarCls= AVATAR_CLASSES[user?.role] || 'avatar-cyan';
   const badgeCls = BADGE_CLASSES[user?.role]  || 'badge-cyan';
 
-  const handleLogout = () => { logout(); navigate('/login'); };
+  const handleLogout = () => {
+    const role = user?.role;
+    logout();
+    navigate(role ? `/portal/${role}/login` : '/portal/login');
+  };
 
   return (
     <>

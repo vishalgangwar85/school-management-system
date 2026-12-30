@@ -40,7 +40,10 @@ const FullPageSpinner = () => (
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
   if (loading) return <FullPageSpinner />;
-  if (!user)   return <Navigate to="/portal/login" replace />;
+  if (!user) {
+    const loginPath = roles?.length === 1 ? `/portal/${roles[0]}/login` : '/portal/login';
+    return <Navigate to={loginPath} replace />;
+  }
   if (roles && !roles.includes(user.role)) return <Navigate to={`/portal/${user.role}/dashboard`} replace />;
   return children;
 };
@@ -79,8 +82,12 @@ function AppRoutes() {
         <Route path="/careers"          element={<CareersPage />} />
         <Route path="/contact"          element={<ContactPage />} />
 
-        {/* Management Portal */}
+        {/* Management Portal — Separate Login Portals + Shared Setup/Reset */}
         <Route path="/portal/login"          element={<PublicRoute><LoginPage /></PublicRoute>} />
+        <Route path="/portal/admin/login"    element={<PublicRoute><LoginPage portalRole="admin" /></PublicRoute>} />
+        <Route path="/portal/teacher/login"  element={<PublicRoute><LoginPage portalRole="teacher" /></PublicRoute>} />
+        <Route path="/portal/staff/login"    element={<PublicRoute><LoginPage portalRole="staff" /></PublicRoute>} />
+        <Route path="/portal/student/login"  element={<PublicRoute><LoginPage portalRole="student" /></PublicRoute>} />
         <Route path="/portal/setup"          element={<PublicRoute><SetupAdminPage /></PublicRoute>} />
         <Route path="/portal/reset-password" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
         <Route path="/portal/admin/*"        element={<ProtectedRoute roles={['admin']}><AdminLayout /></ProtectedRoute>} />

@@ -32,8 +32,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, [fetchMe]);
 
-  const login = async (identifier, password) => {
-    const { data } = await api.post('/auth/login', { identifier, email: identifier, password });
+  const login = async (identifier, password, expectedRole = null) => {
+    const endpoint = expectedRole ? `/auth/${expectedRole}/login` : '/auth/login';
+    const payload = { identifier, email: identifier, password };
+    if (expectedRole) payload.expectedRole = expectedRole;
+    const { data } = await api.post(endpoint, payload);
     localStorage.setItem('sms_token', data.token);
     setUser(data.user);
     await fetchMe();

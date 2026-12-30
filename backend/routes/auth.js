@@ -14,6 +14,7 @@ const { protect } = require('../middleware/auth');
 router.get('/setup-status',    getSetupStatus);
 router.post('/setup-admin',    setupInitialAdmin);
 router.post('/login',          login);
+router.post('/:role(admin|teacher|staff|student)/login', login);
 router.post('/reset-password', resetPasswordWithToken);
 router.get('/me',              protect, getMe);
 router.put('/profile',         protect, updateProfile);

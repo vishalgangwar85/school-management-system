@@ -91,9 +91,18 @@ export default function SiteLayout({ children }) {
           </ul>
 
           <div className="site-nav-actions">
-            <Link to="/portal/login" className="site-portal-btn">
-              <FiLogIn size={15} /> Portal Login
-            </Link>
+            <div className="site-dropdown">
+              <Link to="/portal/login" className="site-portal-btn">
+                <FiLogIn size={15} /> Portal Login <FiChevronDown size={13} />
+              </Link>
+              <div className="site-dropdown-menu" style={{ left: 'auto', right: 0, minWidth: '220px' }}>
+                <Link to="/portal/admin/login" className="site-dropdown-item">Admin Login Portal</Link>
+                <Link to="/portal/teacher/login" className="site-dropdown-item">Teacher Login Portal</Link>
+                <Link to="/portal/staff/login" className="site-dropdown-item">Faculty &amp; Staff Portal</Link>
+                <Link to="/portal/student/login" className="site-dropdown-item">Student Login Portal</Link>
+                <Link to="/portal/login" className="site-dropdown-item">All Portals Overview</Link>
+              </div>
+            </div>
             <button
               type="button"
               className="site-mobile-btn"
@@ -123,6 +132,10 @@ export default function SiteLayout({ children }) {
               { to: '/alumni', label: 'Alumni & Awards' },
               { to: '/careers', label: 'Careers' },
               { to: '/contact', label: 'Contact Us' },
+              { to: '/portal/admin/login', label: 'Admin Login' },
+              { to: '/portal/teacher/login', label: 'Teacher Login' },
+              { to: '/portal/staff/login', label: 'Staff Login' },
+              { to: '/portal/student/login', label: 'Student Login' },
             ].map((item) => (
               <NavLink
                 key={item.to}
@@ -165,9 +178,15 @@ export default function SiteLayout({ children }) {
               <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.7, marginBottom: '1rem' }}>
                 {settings?.footerText || schoolInfo?.introduction}
               </p>
-              <Link to="/portal/login" className="site-btn site-btn-gold" style={{ padding: '0.55rem 1.05rem', fontSize: '0.84rem' }}>
-                <FiLogIn size={14} /> Access Student / Teacher / Admin Portal
-              </Link>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <Link to="/portal/login" className="site-btn site-btn-gold" style={{ padding: '0.55rem 1.05rem', fontSize: '0.84rem' }}>
+                  <FiLogIn size={14} /> Portal Hub
+                </Link>
+                <Link to="/portal/student/login" className="site-btn" style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem', background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.16)' }}>Student</Link>
+                <Link to="/portal/teacher/login" className="site-btn" style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem', background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.16)' }}>Teacher</Link>
+                <Link to="/portal/staff/login" className="site-btn" style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem', background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.16)' }}>Staff</Link>
+                <Link to="/portal/admin/login" className="site-btn" style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem', background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.16)' }}>Admin</Link>
+              </div>
             </div>
 
             <div>

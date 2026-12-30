@@ -78,10 +78,26 @@ exports.setupInitialAdmin = async (req, res, next) => {
   }
 };
 
-// POST /api/auth/login (accepts email or loginId)
+const ROLE_LABELS = {
+  admin: 'Admin',
+  teacher: 'Teacher',
+  staff: 'Faculty & Staff',
+  student: 'Student',
+};
+
+// POST /api/auth/login or /api/auth/:role/login (accepts email or loginId)
 exports.login = async (req, res, next) => {
   try {
-    const { email, identifier, password } = req.body || {};
+    const { email, identifier, password, expectedRole } = req.body || {};
+    const requestedRoleRaw = req.params.role || expectedRole;
+    const normalizedExpectedRole = typeof requestedRoleRaw === 'string' && requestedRoleRaw.trim()
+      ? requestedRoleRaw.trim().toLowerCase()
+      : null;
+
+    if (normalizedExpectedRole && !ROLE_LABELS[normalizedExpectedRole]) {
+      return res.status(400).json({ success: false, message: 'Invalid login portal role' });
+    }
+
     const rawId = typeof identifier === 'string' && identifier.trim() ? identifier : email;
 
     if (typeof rawId !== 'string' || typeof password !== 'string' || !rawId.trim() || !password) {
@@ -118,6 +134,13 @@ exports.login = async (req, res, next) => {
 
     if (!user.isActive) {
       return res.status(401).json({ success: false, message: 'Account deactivated. Contact administrator.' });
+    }
+
+    if (normalizedExpectedRole && user.role !== normalizedExpectedRole) {
+      return res.status(403).json({
+        success: false,
+        message: `Access denied for the ${ROLE_LABELS[normalizedExpectedRole]} portal. Please sign in at the ${ROLE_LABELS[user.role] || user.role} login portal (/portal/${user.role}/login).`,
+      });
     }
 
     user.failedLoginAttempts = 0;
