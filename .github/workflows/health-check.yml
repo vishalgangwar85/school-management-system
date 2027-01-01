@@ -1,0 +1,35 @@
+name: Daily Health Check
+
+on:
+  schedule:
+    # Daily at 09:00 AM IST (03:30 UTC)
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Check Live API & Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check EduMatrix API health and DB status
+        run: |
+          body="$(curl -sfS --retry 2 --retry-delay 5 --max-time 30 https://edumatrix-pro-api.vercel.app/api/health)"
+          echo "$body" | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          assert data.get("status") == "OK", f"Unexpected API status: {data}"
+          assert (data.get("database") or {}).get("connected") is True, f"Database not connected: {data}"
+          print("EduMatrix API and MongoDB healthy.")
+          '
+
+      - name: Check EduMatrix frontend and security headers
+        run: |
+          headers="$(curl -sSI --retry 2 --retry-delay 5 --max-time 30 https://edumatrix-pro.vercel.app)"
+          echo "$headers" | head -n 20
+          echo "$headers" | grep -qi "^HTTP/.* 200"
+          echo "$headers" | grep -qi "^x-content-type-options: nosniff"
+          echo "$headers" | grep -qi "^x-frame-options: DENY"
+          echo "EduMatrix frontend healthy."
