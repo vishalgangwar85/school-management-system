@@ -222,8 +222,9 @@ exports.changePassword = async (req, res, next) => {
     }
     user.password = newPassword;
     user.mustChangePassword = false;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
-    res.json({ success: true, message: 'Password updated successfully' });
+    sendToken(user, 200, res);
   } catch (err) {
     next(err);
   }
@@ -256,6 +257,7 @@ exports.resetPasswordWithToken = async (req, res, next) => {
     user.resetPasswordExpire = undefined;
     user.failedLoginAttempts = 0;
     user.lockUntil = undefined;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
     res.json({ success: true, message: 'Password has been reset cleanly. You may now sign in.' });

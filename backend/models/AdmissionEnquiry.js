@@ -18,10 +18,11 @@ const AdmissionEnquirySchema = new mongoose.Schema({
   adminNotes:     { type: String, default: '' },
 }, { timestamps: true });
 
+const { generateShortCode } = require('../utils/validators');
+
 AdmissionEnquirySchema.pre('save', function(next) {
   if (!this.referenceId) {
-    const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
-    this.referenceId = `ADM-${new Date().getFullYear()}-${rand}`;
+    this.referenceId = `ADM-${new Date().getFullYear()}-${generateShortCode(4)}`;
   }
   next();
 });

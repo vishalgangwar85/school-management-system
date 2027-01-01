@@ -105,10 +105,13 @@ export default function StaffWorkspacePage({ mode = 'modules' }) {
     }
     setSaving(true);
     try {
-      await api.put('/auth/change-password', {
+      const { data } = await api.put('/auth/change-password', {
         currentPassword: pwForm.currentPassword,
         newPassword: pwForm.newPassword,
       });
+      if (data?.token) {
+        localStorage.setItem('sms_token', data.token);
+      }
       toast.success('Password updated');
       setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       refreshUser();

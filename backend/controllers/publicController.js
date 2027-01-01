@@ -12,7 +12,12 @@ const AdmissionEnquiry  = require('../models/AdmissionEnquiry');
 const ContactEnquiry    = require('../models/ContactEnquiry');
 const SchoolCalendar    = require('../models/SchoolCalendar');
 
-const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const {
+  escapeRegex,
+  getStringParam,
+  parseMonthYear,
+  activeNoticeExpiryFilter,
+} = require('../utils/validators');
 
 const getDefaultSchoolInfo = () => new SchoolInformation({}).toObject();
 const getDefaultSettings   = () => new WebsiteSettings({}).toObject();
@@ -36,7 +41,7 @@ exports.getHomeData = async (req, res, next) => {
       HomepageBanner.find({ isActive: true }).sort('order -createdAt').limit(6).lean(),
       Activity.find({ isPublished: true }).sort('-isFeatured -eventDate').limit(6).lean(),
       Event.find({ isPublished: true }).sort('eventDate').limit(6).lean(),
-      Notice.find({ isPublished: true }).sort('-isPinned -publishDate').limit(6).lean(),
+      Notice.find({ isPublished: true, audience: 'all', ...activeNoticeExpiryFilter() }).sort('-isPinned -publishDate').limit(6).lean(),
       GalleryImage.find({ isPublished: true }).sort('order -eventDate').limit(8).lean(),
       Faculty.find({ isPublished: true, category: 'leadership' }).sort('order').limit(4).lean(),
     ]);
@@ -158,9 +163,12 @@ exports.getGallery = async (req, res, next) => {
   try {
     const { albumId, mediaType, category } = req.query;
     const itemQuery = { isPublished: true };
-    if (albumId)   itemQuery.album     = albumId;
-    if (mediaType) itemQuery.mediaType = mediaType;
-    if (category)  itemQuery.category  = String(category).trim();
+    const cleanAlbumId = getStringParam(albumId);
+    const cleanMediaType = getStringParam(mediaType);
+    const cleanCategory = getStringParam(category);
+    if (cleanAlbumId)   itemQuery.album     = cleanAlbumId;
+    if (cleanMediaType && ['image', 'video'].includes(cleanMediaType)) itemQuery.mediaType = cleanMediaType;
+    if (cleanCategory)  itemQuery.category  = cleanCategory;
 
     const [albums, items] = await Promise.all([
       GalleryAlbum.find({ isPublished: true }).sort('-eventDate -createdAt').lean(),
@@ -176,10 +184,16 @@ exports.getGallery = async (req, res, next) => {
 exports.getNotices = async (req, res, next) => {
   try {
     const { category, search, page = 1, limit = 20 } = req.query;
-    const query = { isPublished: true };
-    if (category) query.category = String(category).trim();
-    if (search && String(search).trim()) {
-      const safe = escapeRegex(String(search).trim());
+    const query = {
+      isPublished: true,
+      audience: 'all',
+      ...activeNoticeExpiryFilter(),
+    };
+    const cleanCategory = getStringParam(category);
+    const cleanSearch = getStringParam(search);
+    if (cleanCategory) query.category = cleanCategory;
+    if (cleanSearch) {
+      const safe = escapeRegex(cleanSearch);
       query.$or = [
         { title: { $regex: safe, $options: 'i' } },
         { content: { $regex: safe, $options: 'i' } },
@@ -208,7 +222,8 @@ exports.getDownloads = async (req, res, next) => {
   try {
     const { category } = req.query;
     const query = { isPublished: true };
-    if (category) query.category = String(category).trim();
+    const cleanCategory = getStringParam(category);
+    if (cleanCategory) query.category = cleanCategory;
     const downloads = await Download.find(query).sort('-createdAt').lean();
     res.json({ success: true, data: downloads });
   } catch (err) {
@@ -220,17 +235,23 @@ exports.getDownloads = async (req, res, next) => {
 exports.getCalendar = async (req, res, next) => {
   try {
     const { type, month, year } = req.query;
-    const query = { isPublished: true };
-    if (type) query.type = String(type).trim();
+    const query = { isPublished: true, audience: 'all' };
+    const cleanType = getStringParam(type);
+    if (cleanType) query.type = cleanType;
     if (month && year) {
-      const m = Number(month);
-      const y = Number(year);
+      const parsed = parseMonthYear(month, year);
+      if (!parsed) {
+        return res.status(400).json({ success: false, message: 'Invalid month or year' });
+      }
       query.date = {
-        $gte: new Date(Date.UTC(y, m - 1, 1)),
-        $lt:  new Date(Date.UTC(y, m, 1)),
+        $gte: new Date(Date.UTC(parsed.year, parsed.month - 1, 1)),
+        $lt:  new Date(Date.UTC(parsed.year, parsed.month, 1)),
       };
     } else if (year) {
       const y = Number(year);
+      if (!Number.isInteger(y) || y < 1900 || y > 2100) {
+        return res.status(400).json({ success: false, message: 'Invalid year' });
+      }
       query.date = {
         $gte: new Date(Date.UTC(y, 0, 1)),
         $lt:  new Date(Date.UTC(y + 1, 0, 1)),

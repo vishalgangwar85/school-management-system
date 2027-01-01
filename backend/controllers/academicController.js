@@ -368,14 +368,23 @@ exports.getAttendanceReport = async (req, res, next) => {
   try {
     const month = Number(req.query.month) || (new Date().getUTCMonth() + 1);
     const year  = Number(req.query.year)  || new Date().getUTCFullYear();
+    if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year) || year < 1900 || year > 2100) {
+      return res.status(400).json({ success: false, message: 'Invalid month or year' });
+    }
     const { classId } = req.query;
 
     const start = new Date(Date.UTC(year, month - 1, 1));
     const end   = new Date(Date.UTC(year, month, 1));
     const match = { date: { $gte: start, $lt: end } };
     if (classId) {
+      if (typeof classId !== 'string') {
+        return res.status(400).json({ success: false, message: 'Invalid classId' });
+      }
       const cls = await Class.findById(classId).select('_id');
-      if (cls) match.class = cls._id;
+      if (!cls) {
+        return res.json({ success: true, month, year, data: [] });
+      }
+      match.class = cls._id;
     }
 
     const rows = await Attendance.aggregate([

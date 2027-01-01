@@ -467,6 +467,7 @@ exports.deleteTeacher = async (req, res, next) => {
 
     await Promise.all([
       Class.updateMany({ teacher: teacher._id }, { $unset: { teacher: 1 } }),
+      Class.updateMany({ classTeacher: teacher._id }, { $unset: { classTeacher: 1 } }),
       Assignment.deleteMany({ teacher: teacher._id }),
       Mark.updateMany({ teacher: teacher._id }, { $unset: { teacher: 1 } }),
       User.findByIdAndDelete(teacher.user),
@@ -625,7 +626,7 @@ exports.getFees = async (req, res, next) => {
   try {
     const { status } = req.query;
     const { page, limit } = parsePagination(req.query.page, req.query.limit);
-    const query = status ? { status } : {};
+    const query = typeof status === 'string' && status.trim() ? { status: status.trim() } : {};
 
     const [total, fees, summaryAgg] = await Promise.all([
       Fee.countDocuments(query),

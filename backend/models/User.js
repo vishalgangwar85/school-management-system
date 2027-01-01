@@ -16,6 +16,7 @@ const UserSchema = new mongoose.Schema({
   resetPasswordExpire: { type: Date, select: false },
   failedLoginAttempts: { type: Number, default: 0, select: false },
   lockUntil:           { type: Date, select: false },
+  tokenVersion:        { type: Number, default: 0 },
   lastLogin:           { type: Date },
 }, { timestamps: true });
 
@@ -33,7 +34,11 @@ UserSchema.methods.getSignedJwtToken = function() {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured');
   }
-  return jwt.sign({ id: this._id, role: this.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '30d' });
+  return jwt.sign(
+    { id: this._id, role: this.role, tv: this.tokenVersion || 0 },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRE || '7d' }
+  );
 };
 
 UserSchema.methods.createPasswordResetToken = function(ttlHours = 24) {

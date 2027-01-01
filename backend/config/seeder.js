@@ -15,6 +15,10 @@ const Mark       = require('../models/Mark');
  * environment variables — never hardcoded in source control.
  */
 const seed = async () => {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('❌ Refusing to run development seeder with NODE_ENV=production.');
+    process.exit(1);
+  }
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   const userPassword  = process.env.SEED_USER_PASSWORD;
 
