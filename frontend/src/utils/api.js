@@ -41,7 +41,7 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !isPublicAuthCall) {
       localStorage.removeItem('sms_token');
-      if (!onAuthScreen) {
+      if (path.startsWith('/portal') && !onAuthScreen) {
         toast.error('Session expired. Please login again.');
         window.location.href = '/portal/login';
       }

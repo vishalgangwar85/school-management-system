@@ -37,9 +37,15 @@ exports.getDashboard = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+const { activeNoticeExpiryFilter } = require('../utils/validators');
+
 exports.getNotices = async (req, res, next) => {
   try {
-    const notices = await Notice.find({ isPublished: true }).sort('-isPinned -publishDate -createdAt');
+    const notices = await Notice.find({
+      isPublished: true,
+      audience: { $in: ['all', 'teachers', 'parents'] },
+      ...activeNoticeExpiryFilter(),
+    }).sort('-isPinned -publishDate -createdAt');
     res.json({ success: true, data: notices });
   } catch (err) { next(err); }
 };

@@ -8,8 +8,8 @@ const PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash (School Office)' },
   { value: 'bank_transfer', label: 'Bank Transfer / NEFT' },
   { value: 'cheque', label: 'Cheque / DD' },
-  { value: 'upi_manual', label: 'UPI (Manual Office Verification)' },
-  { value: 'card_offline', label: 'Card POS (School Desk)' },
+  { value: 'office_upi', label: 'UPI (Manual Office Verification)' },
+  { value: 'other', label: 'Card POS / Other (School Desk)' },
 ];
 
 export default function FeesPage(){

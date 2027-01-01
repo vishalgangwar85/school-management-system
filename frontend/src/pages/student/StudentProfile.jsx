@@ -34,10 +34,11 @@ export default function StudentProfile() {
     e.preventDefault();
     if (!pwd.current)             { toast.error('Current password required'); return; }
     if (pwd.newP !== pwd.confirm) { toast.error('Passwords do not match'); return; }
-    if (pwd.newP.length < 6)      { toast.error('Min 6 characters'); return; }
+    if (pwd.newP.length < 8)      { toast.error('Min 8 characters'); return; }
     setSaving2(true);
     try {
-      await api.put('/auth/change-password', { currentPassword: pwd.current, newPassword: pwd.newP });
+      const { data } = await api.put('/auth/change-password', { currentPassword: pwd.current, newPassword: pwd.newP });
+      if (data?.token) localStorage.setItem('sms_token', data.token);
       toast.success('Password changed ✅');
       setPwd({ current:'', newP:'', confirm:'' });
     } catch (err) {

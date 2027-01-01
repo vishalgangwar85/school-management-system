@@ -65,7 +65,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{
-      user, profile, loading, login, logout, updateUser, applySession,
+      user, profile, loading, login, logout, updateUser, applySession, refreshUser: fetchMe,
       isAdmin:   user?.role === 'admin',
       isTeacher: user?.role === 'teacher',
       isStaff:   user?.role === 'staff',

@@ -16,10 +16,11 @@ const FeeSchema = new mongoose.Schema({
   collectedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
+const { generateShortCode } = require('../utils/validators');
+
 FeeSchema.pre('save', function(next) {
   if (this.status === 'paid' && !this.receiptNumber) {
-    const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
-    this.receiptNumber = `REC-${new Date().getFullYear()}-${rand}`;
+    this.receiptNumber = `REC-${new Date().getFullYear()}-${generateShortCode(4)}`;
   }
   next();
 });

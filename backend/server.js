@@ -20,6 +20,9 @@ const studentRoutes      = require('./routes/student');
 const publicRoutes       = require('./routes/public');
 
 if (!process.env.JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production.');
+  }
   console.warn('⚠️  WARNING: JWT_SECRET is not set. Authentication tokens cannot be signed or verified.');
 }
 
@@ -50,7 +53,7 @@ const parseAllowedOrigins = () => {
   const origins = raw
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
+    .filter((o) => o && o !== '*');
 
   for (const prodOrigin of DEFAULT_ALLOWED_ORIGINS) {
     if (!origins.includes(prodOrigin)) origins.push(prodOrigin);
@@ -71,7 +74,6 @@ app.use(cors({
     const normalized = origin.replace(/\/+$/, '');
     const allowedOrigins = parseAllowedOrigins();
     if (
-      allowedOrigins.includes('*') ||
       allowedOrigins.includes(normalized) ||
       VERCEL_PREVIEW_ORIGIN_RE.test(normalized)
     ) {
@@ -87,8 +89,8 @@ app.use(cors({
 }));
 
 // Body parser
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Logger
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'short' : 'dev'));
@@ -153,14 +155,6 @@ app.use('/api', rateLimit({
   legacyHeaders: false,
   skip: (req) => req.path === '/health',
   message: { success: false, message: 'Too many requests, please try again later.' },
-}));
-
-app.use('/api/auth/login', rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, message: 'Too many login attempts, please try again later.' },
 }));
 
 // Ensure MongoDB connection on serverless cold starts before executing API routes

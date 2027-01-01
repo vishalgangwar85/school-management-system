@@ -32,13 +32,14 @@ export default function TeacherProfile() {
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
-    if (passwords.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+    if (passwords.newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
       return;
     }
     setSavingPass(true);
     try {
-      await api.put('/auth/change-password', passwords);
+      const { data } = await api.put('/auth/change-password', passwords);
+      if (data?.token) localStorage.setItem('sms_token', data.token);
       toast.success('Password updated');
       setPasswords({ currentPassword: '', newPassword: '' });
     } catch (err) {

@@ -109,6 +109,13 @@ exports.markAttendance = async (req, res, next) => {
       }
     }
 
+    const uniqueStudentIds = [...new Set(records.map((r) => String(r.studentId)))];
+    const enrolled = await Student.find({ _id: { $in: uniqueStudentIds }, class: classId }).select('_id').lean();
+    const enrolledSet = new Set(enrolled.map((s) => String(s._id)));
+    if (enrolledSet.size !== uniqueStudentIds.length) {
+      return res.status(403).json({ success: false, message: 'One or more students do not belong to this class' });
+    }
+
     const attendanceDate = range.start;
     const ops = records.map((r) => ({
       updateOne: {
@@ -184,6 +191,16 @@ exports.uploadMarks = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'maxMarks must be greater than 0' });
     }
 
+    const uniqueStudentIds = [...new Set(records.map((r) => String(r.studentId || '')))].filter(Boolean);
+    if (uniqueStudentIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Valid studentId is required for each mark entry' });
+    }
+    const enrolled = await Student.find({ _id: { $in: uniqueStudentIds }, class: classId }).select('_id').lean();
+    const enrolledSet = new Set(enrolled.map((s) => String(s._id)));
+    if (enrolledSet.size !== uniqueStudentIds.length) {
+      return res.status(403).json({ success: false, message: 'One or more students do not belong to this class' });
+    }
+
     const marks = [];
     for (const r of records) {
       const obtained = Number(r.obtainedMarks);
@@ -234,8 +251,8 @@ exports.getClassMarks = async (req, res, next) => {
       query.class = classId;
     }
 
-    if (subject)  query.subject  = subject;
-    if (examType) query.examType = examType;
+    if (typeof subject === 'string' && subject.trim())   query.subject  = subject.trim();
+    if (typeof examType === 'string' && examType.trim()) query.examType = examType.trim();
 
     const marks = await Mark.find(query)
       .populate({ path: 'student', populate: { path: 'user', select: 'name' } })

@@ -21,6 +21,9 @@ const protect = async (req, res, next) => {
     if (!req.user.isActive) {
       return res.status(401).json({ success: false, message: 'Account deactivated' });
     }
+    if ((decoded.tv ?? 0) !== (req.user.tokenVersion ?? 0)) {
+      return res.status(401).json({ success: false, message: 'Session invalidated. Please sign in again.' });
+    }
     next();
   } catch {
     return res.status(401).json({ success: false, message: 'Token invalid or expired' });

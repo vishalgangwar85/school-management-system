@@ -73,13 +73,15 @@ exports.uploadMedia = async (req, res, next) => {
   }
 };
 
+const { isAllowedVercelBlobUrl } = require('../utils/validators');
+
 exports.deleteBlobByUrl = async (req, res, next) => {
   try {
     const { url } = req.body || {};
-    if (!url || !process.env.BLOB_READ_WRITE_TOKEN) {
+    if (!url || !process.env.BLOB_READ_WRITE_TOKEN || !isAllowedVercelBlobUrl(url)) {
       return res.status(400).json({ success: false, message: 'Valid blob URL required' });
     }
-    await del(url);
+    await del(url.trim());
     res.json({ success: true, message: 'Stored file deleted' });
   } catch (err) {
     next(err);

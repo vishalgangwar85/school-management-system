@@ -102,8 +102,8 @@ exports.getMyMarks = async (req, res, next) => {
 
     const { subject, term } = req.query;
     const query = { student: student._id };
-    if (subject) query.subject = subject;
-    if (term)    query.term    = term;
+    if (typeof subject === 'string' && subject.trim()) query.subject = subject.trim();
+    if (typeof term === 'string' && term.trim())       query.term    = term.trim();
 
     const marks = await Mark.find(query).sort('-examDate');
     const bySubject = marks.reduce((acc, m) => {
@@ -152,9 +152,15 @@ exports.getMyAssignments = async (req, res, next) => {
 
 exports.getMyNotices = async (req, res, next) => {
   try {
+    const now = new Date();
     const notices = await Notice.find({
       isPublished: true,
       audience: { $in: ['all', 'students'] },
+      $or: [
+        { expiryDate: { $exists: false } },
+        { expiryDate: null },
+        { expiryDate: { $gte: now } },
+      ],
     }).sort('-isPinned -publishDate -createdAt');
     res.json({ success: true, data: notices });
   } catch (err) {
@@ -206,7 +212,7 @@ exports.getMyExams = async (req, res, next) => {
     if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
     if (!student.class) return res.json({ success: true, data: [] });
 
-    const exams = await Exam.find({ class: student.class }).populate('class', 'name grade section').sort('-startDate -createdAt');
+    const exams = await Exam.find({ class: student.class, isPublished: true }).populate('class', 'name grade section').sort('-startDate -createdAt');
     res.json({ success: true, data: exams });
   } catch (err) { next(err); }
 };

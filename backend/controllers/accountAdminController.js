@@ -48,11 +48,7 @@ const parseCsvRows = (csvText) => {
   return rows;
 };
 
-const csvCell = (val) => {
-  const s = String(val ?? '');
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-};
+const { csvCell } = require('../utils/validators');
 
 // GET /api/admin/accounts
 exports.listAccounts = async (req, res, next) => {

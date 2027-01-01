@@ -58,8 +58,8 @@ const NAV = {
 };
 
 const AVATAR_CLASSES = { admin:'avatar-cyan', teacher:'avatar-purple', staff:'avatar-green', student:'avatar-pink' };
-const BADGE_CLASSES  = { admin:'badge-cyan',  teacher:'badge-purple',  student:'badge-pink'  };
-const ROLE_LABELS    = { admin:'Administrator', teacher:'Educator', student:'Learner' };
+const BADGE_CLASSES  = { admin:'badge-cyan',  teacher:'badge-purple',  staff:'badge-green',  student:'badge-pink'  };
+const ROLE_LABELS    = { admin:'Administrator', teacher:'Educator', staff:'Staff / Faculty', student:'Learner' };
 
 function SidebarContent({ user, links, initials, avatarCls, badgeCls, onNavClick, onLogout }) {
   return (
